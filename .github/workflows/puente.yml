@@ -1,0 +1,56 @@
+name: Anki Puente — compilar APK
+
+# Compila el APK firmado y lo publica como Release para que Obtainium lo instale y actualice en el celular.
+on:
+  push:
+    branches: [puente]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: puente
+  cancel-in-progress: true
+
+env:
+  JAVA_TOOL_OPTIONS: -Dkotlin.daemon.options=autoshutdownIdleSeconds=10
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Clave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/puente.jks"
+
+      - name: Compilar (variante full, release, arm64)
+        env:
+          KEYSTOREPATH: ${{ runner.temp }}/puente.jks
+          KEYSTOREPWD: ${{ secrets.KEYSTORE_PWD }}
+          KEYALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYPWD: ${{ secrets.KEYSTORE_PWD }}
+        run: ./gradlew :AnkiDroid:assembleFullRelease -PcustomSuffix=puente -PcustomName="Anki Puente" --console=plain
+
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls AnkiDroid/build/outputs/apk/full/release/*arm64-v8a*.apk | head -1)
+          cp "$APK" anki-puente-arm64.apk
+          TAG="puente-${{ github.run_number }}"
+          gh release create "$TAG" anki-puente-arm64.apk \
+            --title "Anki Puente ${{ github.run_number }}" \
+            --notes "Commit ${{ github.sha }}: $(git log -1 --pretty=%s)" \
+            --target "${{ github.sha }}"
