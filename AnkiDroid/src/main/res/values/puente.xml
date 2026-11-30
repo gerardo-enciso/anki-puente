@@ -3,4 +3,5 @@
 <!-- Anki Puente -->
 <resources>
     <string name="puente_menu_inicio" translatable="false">Inicio (Anki Puente)</string>
+    <string name="puente_fab" translatable="false">Inicio</string>
 </resources>

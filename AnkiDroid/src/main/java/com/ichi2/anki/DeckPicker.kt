@@ -1522,6 +1522,12 @@ open class DeckPicker :
         }
     }
 
+    /** Anki Puente: botón flotante "Inicio" (android:onClick en include_deck_picker.xml). */
+    @Suppress("unused", "UNUSED_PARAMETER")
+    fun abrirPuenteInicio(view: View) {
+        startActivity(com.ichi2.anki.puente.PuenteActivity.intent(this))
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (drawerToggle.onOptionsItemSelected(item)) {
             return true

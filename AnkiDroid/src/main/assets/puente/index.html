@@ -5,159 +5,270 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Anki Puente</title>
 <style>
-  :root { --bg:#f6f7fb; --card:#fff; --tx:#1f2937; --mut:#6b7280; --acc:#2563eb; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --bd:#e5e7eb; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#1a1d24; --tx:#e5e7eb; --mut:#9ca3af; --bd:#2a2f3a; --acc:#60a5fa; } }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--tx); padding:14px 14px 96px; }
-  .top { display:flex; justify-content:space-between; align-items:center; margin:4px 2px 12px; }
-  .top .f { font-size:15px; color:var(--mut); text-transform:capitalize; }
-  .top .r { font-size:20px; font-weight:700; }
-  .top .r.fz { opacity:.55; }
-  .card { background:var(--card); border:1px solid var(--bd); border-radius:16px; padding:14px; margin-bottom:12px; }
-  .h { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:15px; margin-bottom:8px; }
-  .i { border:1px solid var(--bd); background:none; color:var(--mut); border-radius:50%; width:26px; height:26px; font-size:13px; }
-  .exp { display:none; font-size:13px; color:var(--mut); background:var(--bg); border-radius:10px; padding:8px 10px; margin:6px 0 4px; line-height:1.45; }
+  :root {
+    --bg:#f3f4f8; --card:#ffffff; --tx:#111827; --mut:#6b7280; --bd:#e7e8ee; --soft:#f1f3f9;
+    --acc:#4f46e5; --acc2:#7c3aed; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --sh:0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d0f14; --card:#171a21; --tx:#eef0f4; --mut:#9aa1ad; --bd:#262a33; --soft:#1f232c; --acc:#818cf8; --acc2:#a78bfa; --sh:none; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--tx);
+         padding:calc(env(safe-area-inset-top) + 12px) 14px 104px; font-size:15px; }
+  button { font-family:inherit; cursor:pointer; }
+
+  /* ---------- Banner de nivel ---------- */
+  .banner { border-radius:22px; padding:18px 18px 16px; color:#fff; margin-bottom:14px;
+            background:linear-gradient(135deg,#4338ca 0%,#6d28d9 55%,#9333ea 100%); box-shadow:0 8px 24px rgba(79,70,229,.35); }
+  .b-top { display:flex; justify-content:space-between; align-items:center; font-size:13px; opacity:.9; }
+  .b-top .acts { display:flex; gap:8px; align-items:center; }
+  .chip-w { background:rgba(255,255,255,.18); border-radius:999px; padding:4px 10px; font-weight:700; font-size:13px; }
+  .chip-w.fz { background:rgba(255,255,255,.1); opacity:.75; }
+  .ref { background:rgba(255,255,255,.18); border:none; color:#fff; border-radius:50%; width:30px; height:30px; font-size:15px; }
+  .b-main { display:flex; align-items:center; gap:14px; margin:14px 0 12px; }
+  .b-ico { width:56px; height:56px; border-radius:16px; background:rgba(255,255,255,.16); display:grid; place-items:center; font-size:30px; }
+  .b-lv { font-size:12px; letter-spacing:.08em; text-transform:uppercase; opacity:.85; font-weight:700; }
+  .b-name { font-size:24px; font-weight:800; line-height:1.15; }
+  .xp { height:10px; background:rgba(255,255,255,.22); border-radius:99px; overflow:hidden; }
+  .xp > div { height:100%; border-radius:99px; background:linear-gradient(90deg,#fde68a,#fbbf24); transition:width .8s; }
+  .b-foot { display:flex; justify-content:space-between; font-size:12.5px; margin-top:7px; opacity:.92; }
+
+  /* ---------- Tarjetas ---------- */
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:20px; padding:16px; margin-bottom:14px; box-shadow:var(--sh); }
+  .h { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .h .t { font-weight:800; font-size:16px; display:flex; align-items:center; gap:8px; }
+  .h .t .em { width:30px; height:30px; border-radius:10px; display:grid; place-items:center; background:var(--soft); font-size:16px; }
+  .i { border:1px solid var(--bd); background:var(--card); color:var(--mut); border-radius:50%; width:28px; height:28px; font-size:13px; font-weight:700; font-style:italic; }
+  .exp { display:none; font-size:13.5px; color:var(--mut); background:var(--soft); border-radius:12px; padding:10px 12px; margin:-4px 0 12px; line-height:1.5; }
   .exp.on { display:block; }
-  .big { font-size:34px; font-weight:800; }
-  .big small { font-size:18px; color:var(--mut); font-weight:600; }
-  .bar { height:16px; background:var(--bd); border-radius:9px; overflow:hidden; margin:8px 0; position:relative; }
-  .bar > div { height:100%; background:var(--acc); border-radius:9px; transition:width .6s; }
-  .bar .half { position:absolute; left:50%; top:0; bottom:0; width:2px; background:var(--card); opacity:.8; }
-  .row { display:flex; justify-content:space-between; font-size:14px; color:var(--mut); }
-  .okc { color:var(--ok); font-weight:600; }
-  .item { border-top:1px solid var(--bd); padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:10px; }
-  .item:first-of-type { border-top:none; }
-  .item .t { font-weight:600; }
-  .item .s { font-size:12.5px; color:var(--mut); margin-top:2px; }
-  .btn { border:none; background:var(--acc); color:#fff; border-radius:12px; padding:9px 12px; font-weight:700; font-size:14px; }
-  .btn.sec { background:var(--bd); color:var(--tx); }
-  .main { position:fixed; left:14px; right:14px; bottom:16px; padding:17px; font-size:18px; border-radius:16px; box-shadow:0 6px 18px rgba(0,0,0,.18); }
-  .vac { color:var(--mut); font-size:14px; }
-  .ret { display:flex; gap:10px; }
-  .ret > div { flex:1; background:var(--bg); border-radius:12px; padding:10px; text-align:center; }
-  .ret b { font-size:24px; display:block; }
-  .heat { display:none; margin-top:10px; overflow-x:auto; }
-  .heat.on { display:block; }
-  .grid { display:grid; grid-template-rows:repeat(7,11px); grid-auto-flow:column; grid-auto-columns:11px; gap:3px; }
-  .grid span { border-radius:2px; background:var(--bd); }
-  .lv { display:flex; align-items:center; gap:12px; }
-  .lv .n { font-size:30px; }
-  .plan li { margin:4px 0; font-size:14.5px; }
-  .plan ul { margin:0; padding-left:18px; }
-  form { display:none; margin-top:8px; gap:8px; flex-direction:column; }
+  .vac { color:var(--mut); font-size:14px; line-height:1.5; }
+
+  /* ---------- Hoy ---------- */
+  .hoy { display:flex; align-items:center; gap:16px; }
+  .ring { position:relative; width:118px; height:118px; flex:none; }
+  .ring svg { transform:rotate(-90deg); }
+  .ring .c { position:absolute; inset:0; display:grid; place-items:center; text-align:center; }
+  .ring .n { font-size:28px; font-weight:800; line-height:1; }
+  .ring .d { font-size:12px; color:var(--mut); margin-top:3px; }
+  .hoy-info { flex:1; display:flex; flex-direction:column; gap:8px; }
+  .pill { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:6px 11px; font-size:13px; font-weight:700; background:var(--soft); color:var(--tx); width:fit-content; }
+  .pill.ok { background:rgba(22,163,74,.12); color:var(--ok); }
+  .pill.warn { background:rgba(217,119,6,.12); color:var(--warn); }
+  .sub { font-size:13px; color:var(--mut); }
+
+  /* ---------- Plan ---------- */
+  .p-meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .p-meta .box { flex:1; min-width:90px; background:var(--soft); border-radius:14px; padding:10px; }
+  .p-meta .box b { display:block; font-size:20px; }
+  .p-meta .box span { font-size:12px; color:var(--mut); }
+  .lbl { font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); margin:4px 0 8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .chip { background:rgba(79,70,229,.1); color:var(--acc); border-radius:999px; padding:5px 11px; font-size:13px; font-weight:700; }
+  .res { list-style:none; padding:0; margin:0 0 6px; }
+  .res li { display:flex; gap:10px; padding:7px 0; line-height:1.45; font-size:14.5px; }
+  .res li::before { content:""; flex:none; width:7px; height:7px; margin-top:8px; border-radius:50%; background:var(--acc); }
+  .alerta { border-left:4px solid var(--warn); background:rgba(217,119,6,.08); border-radius:12px; padding:10px 12px; margin-top:8px; }
+  .alerta .a-t { display:flex; justify-content:space-between; gap:8px; align-items:center; font-weight:700; font-size:14.5px; }
+  .alerta .exp { margin:8px 0 0; background:transparent; padding:0; }
+  .gen { font-size:12px; color:var(--mut); margin-top:10px; }
+
+  /* ---------- Filas (riesgo, exámenes) ---------- */
+  .row { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--bd); }
+  .row:first-child { border-top:none; padding-top:2px; }
+  .row .main { flex:1; min-width:0; }
+  .row .nm { font-weight:700; font-size:15px; }
+  .row .tags { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+  .tag { font-size:12px; border-radius:8px; padding:3px 8px; background:var(--soft); color:var(--mut); font-weight:600; }
+  .tag.r { background:rgba(220,38,38,.1); color:var(--bad); }
+  .tag.a { background:rgba(217,119,6,.12); color:var(--warn); }
+  .dot { width:10px; height:10px; border-radius:50%; flex:none; }
+  .btn { border:none; background:var(--acc); color:#fff; border-radius:12px; padding:9px 14px; font-weight:800; font-size:13.5px; }
+  .btn.sec { background:var(--soft); color:var(--tx); }
+  .cd { width:54px; height:54px; border-radius:14px; background:var(--soft); display:flex; flex-direction:column; align-items:center; justify-content:center; flex:none; }
+  .cd b { font-size:20px; line-height:1; }
+  .cd span { font-size:10.5px; color:var(--mut); margin-top:2px; }
+  .cd.pronto { background:rgba(220,38,38,.1); color:var(--bad); }
+  .x { border:none; background:none; color:var(--mut); font-size:18px; padding:6px; }
+  form { display:none; flex-direction:column; gap:10px; margin-top:12px; }
   form.on { display:flex; }
-  input { padding:10px; border-radius:10px; border:1px solid var(--bd); background:var(--bg); color:var(--tx); font-size:15px; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .chips label { font-size:13px; background:var(--bg); border:1px solid var(--bd); border-radius:14px; padding:4px 9px; }
-  .err { color:var(--bad); font-size:13px; }
+  input[type=text], input[type=date] { padding:12px; border-radius:12px; border:1px solid var(--bd); background:var(--soft); color:var(--tx); font-size:15px; font-family:inherit; }
+  .sel { display:flex; flex-wrap:wrap; gap:6px; }
+  .sel label { font-size:13px; background:var(--soft); border:1px solid var(--bd); border-radius:999px; padding:6px 11px; display:flex; gap:6px; align-items:center; }
+  .add { width:100%; margin-top:10px; padding:11px; }
+
+  /* ---------- Retención y heatmap ---------- */
+  .stats { display:flex; gap:10px; }
+  .stat { flex:1; background:var(--soft); border-radius:14px; padding:12px; }
+  .stat b { font-size:26px; display:block; line-height:1.1; }
+  .stat span { font-size:12.5px; color:var(--mut); }
+  .heat { margin-top:14px; overflow-x:auto; }
+  .grid { display:grid; grid-template-rows:repeat(7,12px); grid-auto-flow:column; grid-auto-columns:12px; gap:3px; width:max-content; }
+  .grid span { border-radius:3px; background:var(--soft); }
+  .leg { display:flex; gap:4px; align-items:center; font-size:11px; color:var(--mut); margin-top:8px; justify-content:flex-end; }
+  .leg i { width:11px; height:11px; border-radius:3px; display:inline-block; }
+
+  .start { position:fixed; left:14px; right:14px; bottom:calc(env(safe-area-inset-bottom) + 16px); border:none; border-radius:18px; padding:17px;
+           font-size:17px; font-weight:800; color:#fff; letter-spacing:.02em;
+           background:linear-gradient(135deg,#4338ca,#7c3aed); box-shadow:0 10px 24px rgba(79,70,229,.4); }
+  .err { color:var(--bad); font-size:13px; margin-bottom:8px; }
   canvas#cf { position:fixed; inset:0; pointer-events:none; }
 </style>
 </head>
 <body>
-<div class="top"><div class="f" id="fecha"></div><div class="r" id="racha"></div></div>
 <div id="err" class="err"></div>
 
-<div class="card">
-  <div class="h"><span>Hoy</span><button class="i" data-x="x-hoy">i</button></div>
-  <div class="exp" id="x-hoy">La meta del día sale de tu plan semanal (o de lo que tienes pendiente). Con <b>la mitad</b> ya aseguras la racha: es la rayita blanca de la barra. Si ayer no llegaste, hoy sube un poco, con tope. El ETA usa tu tiempo real por tarjeta de las últimas 2 semanas.</div>
-  <div class="big" id="cuenta">–</div>
-  <div class="bar"><div id="barra" style="width:0"></div><span class="half"></span></div>
-  <div class="row"><span id="estado"></span><span id="eta"></span></div>
+<!-- Nivel -->
+<div class="banner">
+  <div class="b-top">
+    <span class="f" id="fecha"></span>
+    <span class="acts"><span class="chip-w" id="racha">🔥 –</span><button class="ref" id="ref" aria-label="Actualizar">↻</button></span>
+  </div>
+  <div class="b-main">
+    <div class="b-ico">🩺</div>
+    <div><div class="b-lv" id="nivelN">Nivel –</div><div class="b-name" id="nivel">–</div></div>
+  </div>
+  <div class="xp"><div id="xp" style="width:0"></div></div>
+  <div class="b-foot"><span id="xpA"></span><span id="xpB"></span></div>
 </div>
 
-<div class="card plan" id="c-plan">
-  <div class="h"><span>📌 Plan de la semana</span><button class="i" data-x="x-plan">i</button></div>
-  <div class="exp" id="x-plan">Lo arma Claude en tu PC cada semana: cruza tus estadísticas de Anki (FSRS), tus exámenes y tu dominio por tema de LearnHarness. Si dice <i>LH 2/5 → ve a LH</i>, significa que las tarjetas te las sabes pero en LearnHarness solo dominas 2 de los 5 objetivos del tema: te falta entenderlo, no memorizar más.</div>
+<!-- Hoy -->
+<div class="card">
+  <div class="h"><div class="t"><span class="em">⚡</span>Hoy</div><button class="i" data-x="x-hoy">i</button></div>
+  <div class="exp" id="x-hoy">La meta sale de tu plan semanal; sin plan, es todo lo que Anki tiene para hoy. Con <b>la mitad</b> ya aseguras la racha (la marca del anillo). Si ayer no llegaste, hoy sube un poco, con tope. El tiempo estimado usa tu ritmo real de las últimas 2 semanas.</div>
+  <div class="hoy">
+    <div class="ring">
+      <svg width="118" height="118" viewBox="0 0 118 118">
+        <circle cx="59" cy="59" r="50" fill="none" stroke="var(--soft)" stroke-width="12"/>
+        <circle id="arc" cx="59" cy="59" r="50" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition:stroke-dashoffset .8s"/>
+        <line x1="2" y1="59" x2="16" y2="59" stroke="var(--card)" stroke-width="3"/>
+      </svg>
+      <div class="c"><div><div class="n" id="hechas">–</div><div class="d" id="deMeta"></div></div></div>
+    </div>
+    <div class="hoy-info">
+      <span class="pill" id="estado"></span>
+      <span class="sub" id="eta"></span>
+      <span class="sub" id="pend"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Plan -->
+<div class="card">
+  <div class="h"><div class="t"><span class="em">📌</span>Plan de la semana</div><button class="i" data-x="x-plan">i</button></div>
+  <div class="exp" id="x-plan">Lo arma Claude en tu PC cada semana (<b>/plan-anki-semanal</b>): cruza tus estadísticas FSRS, tu ritmo real de esta app, tus exámenes y tu dominio por tema de LearnHarness. Toca la <b>i</b> de cada alerta para ver qué significa y qué hacer.</div>
   <div id="plan"></div>
 </div>
 
+<!-- Riesgo -->
 <div class="card">
-  <div class="h"><span>⚠️ En riesgo</span><button class="i" data-x="x-riesgo">i</button></div>
-  <div class="exp" id="x-riesgo">Los 3 cursos donde más se te está escapando lo aprendido. Junta: tarjetas con <b>menos de 70 % de probabilidad de recordarlas</b> según FSRS, tarjetas <b>atrasadas</b> más de 2 días y cursos <b>sin tocar</b> hace 7 días o más. Pesa más si tienes examen cerca. <b>Rescatar</b> te arma un repaso solo con esas tarjetas (máximo 100), empezando por las que estás más cerca de olvidar.</div>
+  <div class="h"><div class="t"><span class="em">⚠️</span>En riesgo</div><button class="i" data-x="x-riesgo">i</button></div>
+  <div class="exp" id="x-riesgo">Los 3 cursos donde más se te escapa lo aprendido. Suma tarjetas con <b>menos de 70 % de probabilidad de recordarlas</b> (FSRS), tarjetas <b>atrasadas</b> más de 2 días y cursos <b>sin tocar</b> hace 7 días o más; pesa más si tienes examen cerca. <b>Rescatar</b> arma un repaso solo con esas tarjetas (máx. 100), empezando por las que estás más cerca de olvidar.</div>
   <div id="riesgo"></div>
 </div>
 
+<!-- Exámenes -->
 <div class="card">
-  <div class="h"><span>📅 Exámenes activos</span><button class="i" data-x="x-ex">i</button></div>
-  <div class="exp" id="x-ex">Los exámenes mandan en el plan y en el riesgo. Se guardan dentro de tu colección y viajan por AnkiWeb: los ves en la PC y en el celular. Desaparecen solos al día siguiente de la fecha.</div>
+  <div class="h"><div class="t"><span class="em">📅</span>Exámenes</div><button class="i" data-x="x-ex">i</button></div>
+  <div class="exp" id="x-ex">Mandan en el plan y en el riesgo. Se guardan en tu colección y viajan por AnkiWeb (los ves en la PC y en el celular). Desaparecen solos al día siguiente de la fecha.</div>
   <div id="examenes"></div>
-  <button class="btn sec" id="nuevoEx" style="margin-top:8px">+ Agregar examen</button>
   <form id="fEx">
-    <input id="exN" placeholder="Nombre (p. ej. Neurología)" required>
-    <input id="exF" type="date" required>
-    <div class="chips" id="exM"></div>
+    <input type="text" id="exN" placeholder="Nombre (p. ej. Neurología)" required>
+    <input type="date" id="exF" required>
+    <div class="lbl">Cursos que entran</div>
+    <div class="sel" id="exM"></div>
     <button class="btn" type="submit">Guardar examen</button>
   </form>
+  <button class="btn sec add" id="nuevoEx">＋ Agregar examen</button>
 </div>
 
+<!-- Retención -->
 <div class="card">
-  <div class="h"><span>📈 Retención real (30 días)</span><button class="i" data-x="x-ret">i</button></div>
-  <div class="exp" id="x-ret">De las tarjetas que repasaste, qué porcentaje <b>recordaste</b>. <b>Jóvenes</b>: intervalo menor de 21 días. <b>Maduras</b>: 21 días o más. Lo sano está entre 85 % y 90 %. Si bajan las maduras, estás olvidando cosas que creías firmes. Toca el bloque para ver tu heatmap de 6 meses.</div>
-  <div class="ret" id="ret"></div>
-  <div class="heat" id="heat"><div class="grid" id="grid"></div></div>
+  <div class="h"><div class="t"><span class="em">📈</span>Retención real · 30 días</div><button class="i" data-x="x-ret">i</button></div>
+  <div class="exp" id="x-ret">De lo que repasaste, qué porcentaje <b>recordaste</b>. <b>Jóvenes</b>: intervalo menor de 21 días. <b>Maduras</b>: 21 días o más. Lo sano: 85-90 %. Si bajan las maduras, estás olvidando cosas que creías firmes. Abajo, tus repasos de los últimos 6 meses.</div>
+  <div class="stats" id="ret"></div>
+  <div class="heat"><div class="grid" id="grid"></div></div>
+  <div class="leg">menos <i style="background:var(--soft)"></i><i style="background:rgba(79,70,229,.35)"></i><i style="background:rgba(79,70,229,.65)"></i><i style="background:rgba(79,70,229,1)"></i> más</div>
 </div>
 
-<div class="card">
-  <div class="h"><span>🩺 Nivel</span><button class="i" data-x="x-nv">i</button></div>
-  <div class="exp" id="x-nv">Subes de rango por <b>tarjetas maduras</b> (aguantan 21 días o más sin olvidarse): memoria de verdad, no clics. Ciencias básicas → Externo → Interno → Serumista → R1 → R2 → R3 → Especialista.</div>
-  <div class="lv"><div class="n">🩺</div><div><div class="t" id="nivel" style="font-weight:700"></div><div class="s" id="nivelS" style="font-size:13px;color:var(--mut)"></div></div></div>
-</div>
-
-<button class="btn main" id="empezar">EMPEZAR REPASO</button>
+<button class="start" id="empezar">EMPEZAR REPASO</button>
 <canvas id="cf"></canvas>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
-let D = null;
+const corto = (g) => String(g).split("::").pop();
 
-document.querySelectorAll(".i").forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); $(b.dataset.x).classList.toggle("on"); });
-$("ret").onclick = () => $("heat").classList.toggle("on");
+document.querySelectorAll(".i[data-x]").forEach((b) => b.onclick = () => $(b.dataset.x).classList.toggle("on"));
 $("empezar").onclick = () => Puente.irAMazos();
-$("nuevoEx").onclick = () => $("fEx").classList.toggle("on");
+$("ref").onclick = () => cargar();
+$("nuevoEx").onclick = () => { $("fEx").classList.toggle("on"); $("nuevoEx").style.display = $("fEx").classList.contains("on") ? "none" : ""; };
 
-function pct(o) { return o && o.total ? Math.round(o.ok * 100 / o.total) + " %" : "–"; }
-function semaforo(o) { if (!o || !o.total) return "var(--mut)"; const p = o.ok / o.total; return p >= .85 ? "var(--ok)" : p >= .78 ? "var(--warn)" : "var(--bad)"; }
+function pct(o) { return o && o.total ? Math.round(o.ok * 100 / o.total) : null; }
+function color(p) { return p == null ? "var(--mut)" : p >= 85 ? "var(--ok)" : p >= 78 ? "var(--warn)" : "var(--bad)"; }
 
 function cargar() {
   let r;
   try { r = JSON.parse(Puente.datos()); } catch (e) { $("err").textContent = "No pude leer la colección: " + e; return; }
   if (r.error) { $("err").textContent = "Error: " + r.error; return; }
   $("err").textContent = "";
-  D = r;
-  const f = new Date(r.hoyIso + "T12:00:00");
-  $("fecha").textContent = f.toLocaleDateString("es-PE", { weekday:"long", day:"numeric", month:"short" });
-  $("racha").textContent = "🔥 " + r.racha.dias + (r.racha.congelada ? " ❄️" : "");
-  $("racha").className = "r" + (r.racha.congelada ? " fz" : "");
-  $("racha").title = r.racha.congelada ? "Congelada: ayer no llegaste al 50 %. No se pierde, solo no sumó." : "";
 
-  const h = r.hoy, p = Math.min(100, Math.round(h.hechas * 100 / Math.max(h.meta, 1)));
-  $("cuenta").innerHTML = h.hechas + " <small>/ " + h.meta + "</small>";
-  $("barra").style.width = p + "%";
-  $("barra").style.background = p >= 100 ? "var(--ok)" : "var(--acc)";
-  $("estado").innerHTML = p >= 100 ? '<span class="okc">🎉 Meta cumplida</span>' : h.asegurada ? '<span class="okc">✔ racha asegurada (≥ 50 %)</span>' : "faltan " + (Math.ceil(h.meta / 2) - h.hechas) + " para asegurar la racha";
-  $("eta").textContent = p >= 100 ? "" : (h.etaMin ? "ETA ~" + h.etaMin + " min" : "");
+  // Banner
+  const f = new Date(r.hoyIso + "T12:00:00");
+  const fx = f.toLocaleDateString("es-PE", { weekday:"long", day:"numeric", month:"long" });
+  $("fecha").textContent = fx.charAt(0).toUpperCase() + fx.slice(1);
+  $("racha").textContent = (r.racha.congelada ? "❄️ " : "🔥 ") + r.racha.dias + (r.racha.dias === 1 ? " día" : " días");
+  $("racha").className = "chip-w" + (r.racha.congelada ? " fz" : "");
+  const n = r.nivel;
+  $("nivelN").textContent = "Nivel " + n.numero;
+  $("nivel").textContent = n.nombre;
+  const tramo = Math.max(1, n.hasta - n.desde);
+  $("xp").style.width = (n.siguiente ? Math.min(100, (n.maduras - n.desde) * 100 / tramo) : 100) + "%";
+  $("xpA").textContent = n.maduras + " tarjetas maduras";
+  $("xpB").textContent = n.siguiente ? "faltan " + n.faltan + " → " + n.siguiente : "rango máximo";
+
+  // Hoy
+  const h = r.hoy, p = Math.min(1, h.hechas / Math.max(h.meta, 1));
+  $("hechas").textContent = h.hechas;
+  $("deMeta").textContent = "de " + h.meta;
+  $("arc").style.strokeDashoffset = (314.16 * (1 - p)).toFixed(1);
+  $("arc").style.stroke = p >= 1 ? "var(--ok)" : "var(--acc)";
+  const est = $("estado");
+  if (p >= 1) { est.className = "pill ok"; est.textContent = "🎉 Meta cumplida"; }
+  else if (h.asegurada) { est.className = "pill ok"; est.textContent = "✔ Racha asegurada"; }
+  else { est.className = "pill warn"; est.textContent = "Faltan " + (Math.ceil(h.meta / 2) - h.hechas) + " para la racha"; }
+  $("eta").textContent = p >= 1 ? "Todo lo de hoy, listo." : (h.etaMin ? "⏱ ~" + h.etaMin + " min para la meta" : "");
+  $("pend").textContent = h.pendientes + " tarjetas pendientes en Anki";
   const clave = "festejo-" + r.hoyIso;
-  if (p >= 100 && !localStorage.getItem(clave)) { localStorage.setItem(clave, "1"); confeti(); }
+  if (p >= 1 && h.hechas > 0 && !localStorage.getItem(clave)) { localStorage.setItem(clave, "1"); confeti(); }
 
   // Plan
   const pl = r.plan;
-  if (!pl) $("plan").innerHTML = '<div class="vac">Todavía no hay plan. En tu PC dile a Claude Code: <b>"arma mi plan de Anki de la semana"</b>.</div>';
+  if (!pl) $("plan").innerHTML = '<div class="vac">Aún no hay plan. En tu PC dile a Claude Code: <b>“arma mi plan de Anki de la semana”</b>. Si ya lo hiciste, sincroniza y toca ↻.</div>';
   else {
-    const res = (pl.resumen || []).map((t) => "<li>" + esc(t) + "</li>").join("");
-    const al = (pl.alertas || []).map((a, k) => '<li>' + esc(a.texto) + (a.explica ? ' <button class="i" style="width:22px;height:22px;font-size:11px" onclick="document.getElementById(\'al' + k + '\').classList.toggle(\'on\')">i</button><div class="exp" id="al' + k + '">' + esc(a.explica) + "</div>" : "") + "</li>").join("");
-    $("plan").innerHTML = "<ul>" + res + al + "</ul>" + (pl.generado ? '<div class="s" style="font-size:12px;color:var(--mut);margin-top:6px">Plan del ' + esc(pl.generado) + "</div>" : "");
+    const mt = pl.meta || {};
+    let html = '<div class="p-meta">' +
+      '<div class="box"><b>' + esc(mt.base ?? "–") + '</b><span>meta diaria</span></div>' +
+      '<div class="box"><b>' + esc((mt.min ?? "–") + "–" + (mt.max ?? "–")) + '</b><span>rango del ajuste</span></div></div>';
+    if ((pl.prioridad || []).length) html += '<div class="lbl">Prioridad</div><div class="chips">' + pl.prioridad.map((x) => '<span class="chip">' + esc(corto(x)) + "</span>").join("") + "</div>";
+    if ((pl.resumen || []).length) html += '<div class="lbl">Resumen</div><ul class="res">' + pl.resumen.map((t) => "<li><span>" + esc(t) + "</span></li>").join("") + "</ul>";
+    if ((pl.alertas || []).length) html += '<div class="lbl">Alertas</div>' + pl.alertas.map((a, k) =>
+      '<div class="alerta"><div class="a-t"><span>' + esc(a.texto) + "</span>" + (a.explica ? '<button class="i" onclick="document.getElementById(\'al' + k + '\').classList.toggle(\'on\')">i</button>' : "") + "</div>" +
+      (a.explica ? '<div class="exp" id="al' + k + '">' + esc(a.explica) + "</div>" : "") + "</div>").join("");
+    if (pl.generado) html += '<div class="gen">Plan generado el ' + esc(pl.generado) + "</div>";
+    $("plan").innerHTML = html;
   }
 
   // Riesgo
-  if (!r.riesgo.length) $("riesgo").innerHTML = '<div class="vac">Nada en riesgo. Bien ahí.</div>';
-  else $("riesgo").innerHTML = r.riesgo.map((x) => {
-    const m = [];
-    if (x.olvido) m.push(x.olvido + " bajo 70 % de recuerdo");
-    if (x.atrasadas) m.push(x.atrasadas + " atrasadas");
-    if (x.sinTocar >= 7) m.push(x.sinTocar + " días sin tocar");
-    if (x.diasExamen >= 0) m.push("examen en " + x.diasExamen + " d");
-    return '<div class="item"><div><div class="t">' + esc(x.grupo.split("::").pop()) + '</div><div class="s">' + esc(m.join(" · ")) + '</div></div><button class="btn" data-g="' + esc(x.grupo) + '">Rescatar</button></div>';
+  if (!r.riesgo.length) $("riesgo").innerHTML = '<div class="vac">Nada en riesgo. Bien ahí, sigue así.</div>';
+  else $("riesgo").innerHTML = r.riesgo.map((x, k) => {
+    const t = [];
+    if (x.olvido) t.push('<span class="tag r">' + x.olvido + " por olvidarse</span>");
+    if (x.atrasadas) t.push('<span class="tag a">' + x.atrasadas + " atrasadas</span>");
+    if (x.sinTocar >= 7) t.push('<span class="tag">' + x.sinTocar + " d sin tocar</span>");
+    if (x.diasExamen >= 0) t.push('<span class="tag r">examen en ' + x.diasExamen + " d</span>");
+    const c = ["var(--bad)", "var(--warn)", "#eab308"][k] || "var(--mut)";
+    return '<div class="row"><span class="dot" style="background:' + c + '"></span><div class="main"><div class="nm">' + esc(corto(x.grupo)) + '</div><div class="tags">' + t.join("") + '</div></div><button class="btn" data-g="' + esc(x.grupo) + '">Rescatar</button></div>';
   }).join("");
   $("riesgo").querySelectorAll("button[data-g]").forEach((b) => b.onclick = () => {
     const o = JSON.parse(Puente.rescatar(b.dataset.g));
@@ -165,28 +276,28 @@ function cargar() {
   });
 
   // Exámenes
-  $("examenes").innerHTML = r.examenes.length ? r.examenes.map((e) =>
-    '<div class="item"><div><div class="t">' + esc(e.nombre) + '</div><div class="s">' + esc(e.fecha) + " · " + (e.dias === 0 ? "¡hoy!" : "en " + e.dias + " d") + " · " + esc((e.mazos || []).map((m) => m.split("::").pop()).join(", ")) + '</div></div><button class="btn sec" data-b="' + esc(e.id) + '">✕</button></div>').join("")
+  $("examenes").innerHTML = r.examenes.length ? r.examenes.slice().sort((a, b) => a.dias - b.dias).map((e) =>
+    '<div class="row"><div class="cd' + (e.dias <= 7 ? " pronto" : "") + '"><b>' + (e.dias === 0 ? "HOY" : e.dias) + "</b><span>" + (e.dias === 0 ? "" : e.dias === 1 ? "día" : "días") + '</span></div>' +
+    '<div class="main"><div class="nm">' + esc(e.nombre) + '</div><div class="tags"><span class="tag">' + esc(e.fecha) + "</span>" +
+    (e.mazos || []).map((m) => '<span class="tag">' + esc(corto(m)) + "</span>").join("") + '</div></div><button class="x" data-b="' + esc(e.id) + '" aria-label="Quitar">✕</button></div>').join("")
     : '<div class="vac">Sin exámenes activos.</div>';
   $("examenes").querySelectorAll("button[data-b]").forEach((b) => b.onclick = () => {
     if (!confirm("¿Quitar este examen?")) return;
     Puente.guardarExamen(JSON.stringify({ id: b.dataset.b, borrar: true })); cargar();
   });
-  $("exM").innerHTML = r.cursos.map((c) => '<label><input type="checkbox" value="' + esc(c) + '"> ' + esc(c.split("::").pop()) + "</label>").join("");
+  $("exM").innerHTML = r.cursos.map((c) => '<label><input type="checkbox" value="' + esc(c) + '">' + esc(corto(c)) + "</label>").join("");
 
   // Retención y heatmap
-  const j = r.retencion.joven, m = r.retencion.madura;
-  $("ret").innerHTML = '<div><b style="color:' + semaforo(j) + '">' + pct(j) + '</b>jóvenes</div><div><b style="color:' + semaforo(m) + '">' + pct(m) + "</b>maduras</div>";
+  const pj = pct(r.retencion.joven), pm = pct(r.retencion.madura);
+  $("ret").innerHTML =
+    '<div class="stat"><b style="color:' + color(pj) + '">' + (pj == null ? "–" : pj + "%") + "</b><span>jóvenes · " + (r.retencion.joven?.total || 0) + " repasos</span></div>" +
+    '<div class="stat"><b style="color:' + color(pm) + '">' + (pm == null ? "–" : pm + "%") + "</b><span>maduras · " + (r.retencion.madura?.total || 0) + " repasos</span></div>";
   const mx = Math.max(1, ...r.heatmap);
   $("grid").innerHTML = r.heatmap.map((c) => {
-    const a = c ? 0.25 + 0.75 * c / mx : 0;
-    return '<span title="' + c + '" style="' + (c ? "background:rgba(37,99,235," + a.toFixed(2) + ")" : "") + '"></span>';
+    const a = c ? (0.3 + 0.7 * c / mx).toFixed(2) : 0;
+    return "<span" + (c ? ' style="background:rgba(79,70,229,' + a + ')"' : "") + "></span>";
   }).join("");
-
-  // Nivel
-  const n = r.nivel;
-  $("nivel").textContent = n.nombre + " · nivel " + n.numero;
-  $("nivelS").textContent = n.siguiente ? n.maduras + " maduras · faltan " + n.faltan + " para " + n.siguiente : n.maduras + " maduras · rango máximo";
+  $("grid").parentElement.scrollLeft = 9999;
 }
 
 $("fEx").onsubmit = (ev) => {
@@ -194,22 +305,24 @@ $("fEx").onsubmit = (ev) => {
   const mazos = [...$("exM").querySelectorAll("input:checked")].map((i) => i.value);
   const o = JSON.parse(Puente.guardarExamen(JSON.stringify({ id: "ex" + Date.now(), nombre: $("exN").value.trim(), fecha: $("exF").value, mazos })));
   if (o.error) { Puente.aviso("No se guardó: " + o.error); return; }
-  $("fEx").reset(); $("fEx").classList.remove("on"); cargar();
+  $("fEx").reset(); $("fEx").classList.remove("on"); $("nuevoEx").style.display = ""; cargar();
 };
 
 function confeti() {
   const c = $("cf"), x = c.getContext("2d");
   c.width = innerWidth; c.height = innerHeight;
-  const P = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, v: 2 + Math.random() * 4, r: Math.random() * 6.28, s: 5 + Math.random() * 6, h: Math.floor(Math.random() * 360) }));
+  const P = Array.from({ length: 150 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, v: 2 + Math.random() * 4, r: Math.random() * 6.28, s: 5 + Math.random() * 6, h: Math.floor(Math.random() * 360) }));
   let t = 0;
   (function f() {
     x.clearRect(0, 0, c.width, c.height);
-    P.forEach((p) => { p.y += p.v; p.x += Math.sin((t + p.r) / 12); x.fillStyle = "hsl(" + p.h + ",85%,55%)"; x.fillRect(p.x, p.y, p.s, p.s * .6); });
-    if (t++ < 220) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height);
+    P.forEach((p) => { p.y += p.v; p.x += Math.sin((t + p.r) / 12); x.fillStyle = "hsl(" + p.h + ",85%,58%)"; x.fillRect(p.x, p.y, p.s, p.s * .6); });
+    if (t++ < 230) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height);
   })();
 }
 
 cargar();
+// Se refresca sola mientras está a la vista (por si AnkiWeb terminó de sincronizar por debajo).
+setInterval(() => { if (!document.hidden) cargar(); }, 30000);
 </script>
 </body>
 </html>

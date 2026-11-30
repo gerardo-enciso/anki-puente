@@ -98,6 +98,22 @@
     </LinearLayout>
 
     <include layout="@layout/include_anki_progress"/>
+    <!-- Anki Puente: acceso a la pantalla de inicio -->
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/puente_fab"
+        style="@style/Widget.Material3.ExtendedFloatingActionButton.Primary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="16dp"
+        android:layout_marginBottom="24dp"
+        android:backgroundTint="?attr/fabNormalColor"
+        android:textColor="?colorOnPrimary"
+        android:text="@string/puente_fab"
+        android:contentDescription="@string/puente_fab"
+        android:onClick="abrirPuenteInicio"
+        app:icon="@drawable/home_icon"
+        app:iconTint="?colorOnPrimary"/>
     <include
         android:id="@+id/floating_action_button"
         layout="@layout/include_floating_add_button"/>

@@ -99,11 +99,15 @@ object PuenteDatos {
             if (n.name != PuenteAlmacen.MAZO) pendientes += n.reviewCount + n.learnCount + n.newCount
         }
 
-        // ---- Meta del día: se fija una vez por día y se guarda para la racha
+        // ---- Meta del día. Con plan: se fija una vez por día y por versión del plan (si el plan llega por sync
+        // a mitad del día, se recalcula). Sin plan: es lo que tienes en Anki hoy y se recalcula en cada carga,
+        // así nunca se congela un número tomado antes de sincronizar.
         val metas = JSONObject(prefs.getString("metas", "{}") ?: "{}")
         if (!prefs.contains("inicio")) prefs.edit().putInt("inicio", hoyIdx).apply()
         val inicio = prefs.getInt("inicio", hoyIdx)
-        var meta = metas.optInt(hoyIdx.toString(), 0)
+        val fuente = plan?.optString("generado")?.takeIf { it.isNotEmpty() }
+        val claveFuente = "fuente-$hoyIdx"
+        var meta = if (fuente != null && prefs.getString(claveFuente, null) == fuente) metas.optInt(hoyIdx.toString(), 0) else 0
         if (meta <= 0) {
             val metaPlan = plan?.optJSONObject("meta")
             val baseMeta = metaPlan?.optInt("base", 0)?.takeIf { it > 0 } ?: (hechas + pendientes)
@@ -120,7 +124,7 @@ object PuenteDatos {
             meta = max(m, 1)
             if (pendientes + hechas > 0) {
                 metas.put(hoyIdx.toString(), meta)
-                prefs.edit().putString("metas", metas.toString()).apply()
+                prefs.edit().putString("metas", metas.toString()).putString(claveFuente, fuente ?: "").apply()
             }
         }
         val asegurada = hechas * 2 >= meta
@@ -268,6 +272,8 @@ object PuenteDatos {
                     .put("nombre", NIVELES[nivel].second)
                     .put("numero", nivel + 1)
                     .put("maduras", maduras)
+                    .put("desde", NIVELES[nivel].first)
+                    .put("hasta", sig?.first ?: maduras)
                     .put("siguiente", sig?.second ?: JSONObject.NULL)
                     .put("faltan", if (sig != null) sig.first - maduras else 0),
             ).put("cursos", JSONArray(grupos))
