@@ -20,7 +20,7 @@
         ankidroid:showAsAction="always"/>
     <item
         android:id="@+id/action_puente_inicio"
-        android:title="Inicio (Anki Puente)"
+        android:title="@string/puente_menu_inicio"
         ankidroid:showAsAction="never"/>
     <item
         android:id="@+id/action_undo"

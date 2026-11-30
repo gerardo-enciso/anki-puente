@@ -10,7 +10,7 @@ import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import android.widget.Toast
+import com.ichi2.anki.common.utils.android.showThemedToast
 import androidx.appcompat.app.AppCompatActivity
 import anki.decks.Deck.Filtered.SearchTerm.Order
 import anki.decks.DeckKt.FilteredKt.searchTerm
@@ -140,7 +140,7 @@ class PuenteActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun aviso(texto: String) {
-            runOnUiThread { Toast.makeText(this@PuenteActivity, texto, Toast.LENGTH_SHORT).show() }
+            runOnUiThread { showThemedToast(this@PuenteActivity, texto, true) }
         }
     }
 
