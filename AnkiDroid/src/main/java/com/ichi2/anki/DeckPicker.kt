@@ -535,6 +535,11 @@ open class DeckPicker :
             return
         }
         Timber.d("Not displaying app intro")
+        // Anki Puente: la pantalla de inicio aparece una vez por arranque de la app
+        if (savedInstanceState == null && !com.ichi2.anki.puente.PuenteActivity.mostrado) {
+            com.ichi2.anki.puente.PuenteActivity.mostrado = true
+            startActivity(com.ichi2.anki.puente.PuenteActivity.intent(this))
+        }
         if (intent.hasExtra(EXTRA_SYNC_FROM_LOGIN)) {
             Timber.d("launched from introduction activity login: syncing")
             syncOnResume = true
@@ -1522,6 +1527,10 @@ open class DeckPicker :
             return true
         }
         when (item.itemId) {
+            R.id.action_puente_inicio -> {
+                startActivity(com.ichi2.anki.puente.PuenteActivity.intent(this))
+                return true
+            }
             R.id.action_undo -> {
                 Timber.i("DeckPicker:: Undo button pressed")
                 undo()

@@ -19,6 +19,10 @@
         ankidroid:actionProviderClass="com.ichi2.anki.SyncActionProvider"
         ankidroid:showAsAction="always"/>
     <item
+        android:id="@+id/action_puente_inicio"
+        android:title="Inicio (Anki Puente)"
+        ankidroid:showAsAction="never"/>
+    <item
         android:id="@+id/action_undo"
         ankidroid:showAsAction="never"
         android:visible="false"

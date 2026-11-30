@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Anki Puente: pantalla de inicio. La interfaz es HTML local (assets/puente/index.html) y los datos salen de la colección.
+
+package com.ichi2.anki.puente
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import anki.decks.Deck.Filtered.SearchTerm.Order
+import anki.decks.DeckKt.FilteredKt.searchTerm
+import anki.decks.DeckKt.filtered
+import anki.decks.filteredDeckForUpdate
+import com.ichi2.anki.CollectionManager.withCol
+import com.ichi2.anki.Reviewer
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import timber.log.Timber
+
+class PuenteActivity : AppCompatActivity() {
+    private lateinit var web: WebView
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        web.settings.javaScriptEnabled = true
+        web.settings.allowFileAccess = true
+        web.webChromeClient = WebChromeClient()
+        web.addJavascriptInterface(Puente(), "Puente")
+        setContentView(web)
+        web.loadUrl("file:///android_asset/puente/index.html")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.evaluateJavascript("window.cargar && cargar()", null)
+    }
+
+    private val prefs by lazy { getSharedPreferences("puente", Context.MODE_PRIVATE) }
+
+    private fun error(e: Exception): String {
+        Timber.w(e, "Anki Puente")
+        return JSONObject().put("error", e.message ?: e.toString()).toString()
+    }
+
+    /** Puente JavaScript ↔ colección. Corre en un hilo del WebView, nunca en el hilo de la interfaz. */
+    inner class Puente {
+        @JavascriptInterface
+        fun datos(): String =
+            try {
+                runBlocking { withCol { PuenteDatos.calcular(this, prefs) } }.toString()
+            } catch (e: Exception) {
+                error(e)
+            }
+
+        /** Vuelve a la lista de mazos (para empezar el repaso normal). */
+        @JavascriptInterface
+        fun irAMazos() {
+            runOnUiThread { finish() }
+        }
+
+        /** Arma el mazo filtrado de rescate de un curso y abre el repaso. */
+        @JavascriptInterface
+        fun rescatar(grupo: String): String =
+            try {
+                val n =
+                    runBlocking {
+                        withCol {
+                            val fsrs = PuenteDatos.fsrsActivo(this)
+                            val q = "deck:\"" + grupo.replace("\"", "") + "\""
+                            val busqueda =
+                                if (fsrs) {
+                                    "$q -is:suspended is:review (prop:r<0.7 OR prop:due<-2)"
+                                } else {
+                                    "$q -is:suspended is:review prop:due<-2"
+                                }
+                            val nombre = "⚠️ Rescate · " + grupo.substringAfterLast("::")
+                            val existente = decks.idForName(nombre) ?: 0L
+                            val actual = sched.getOrCreateFilteredDeck(existente)
+                            val nuevo =
+                                filteredDeckForUpdate {
+                                    id = actual.id
+                                    name = nombre
+                                    allowEmpty = false
+                                    config =
+                                        filtered {
+                                            reschedule = true
+                                            searchTerms.add(
+                                                searchTerm {
+                                                    search = busqueda
+                                                    limit = 100
+                                                    order = if (fsrs) Order.RETRIEVABILITY_ASCENDING else Order.RELATIVE_OVERDUENESS
+                                                },
+                                            )
+                                        }
+                                }
+                            val did = sched.addOrUpdateFilteredDeck(nuevo).id
+                            decks.select(did)
+                            findCards("deck:\"${nombre}\"").size
+                        }
+                    }
+                runOnUiThread { startActivity(Reviewer.getIntent(this@PuenteActivity)) }
+                JSONObject().put("ok", true).put("tarjetas", n).toString()
+            } catch (e: Exception) {
+                error(e)
+            }
+
+        /** Agrega o reemplaza un examen: {"id","nombre","fecha":"yyyy-MM-dd","mazos":[...]}. */
+        @JavascriptInterface
+        fun guardarExamen(json: String): String =
+            try {
+                val ex = JSONObject(json)
+                runBlocking {
+                    withCol {
+                        // primero calcular (puede escribir el registro del día) y recién después leer lo guardado
+                        val hoy = PuenteDatos.calcular(this, prefs).optString("hoyIso")
+                        val datos = PuenteAlmacen.leer(this)
+                        val previos = PuenteAlmacen.examenesActivos(datos, hoy)
+                        val nuevos = JSONArray()
+                        for (k in 0 until previos.length()) {
+                            val p = previos.getJSONObject(k)
+                            if (p.optString("id") != ex.optString("id")) nuevos.put(p.apply { remove("dias") })
+                        }
+                        if (!ex.optBoolean("borrar")) nuevos.put(ex)
+                        datos.put("examenes", nuevos)
+                        PuenteAlmacen.escribir(this, datos)
+                    }
+                }
+                JSONObject().put("ok", true).toString()
+            } catch (e: Exception) {
+                error(e)
+            }
+
+        @JavascriptInterface
+        fun aviso(texto: String) {
+            runOnUiThread { Toast.makeText(this@PuenteActivity, texto, Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    companion object {
+        /** Se muestra una vez por arranque de la app, al abrir la lista de mazos. */
+        var mostrado = false
+
+        fun intent(context: Context) = Intent(context, PuenteActivity::class.java)
+    }
+}
