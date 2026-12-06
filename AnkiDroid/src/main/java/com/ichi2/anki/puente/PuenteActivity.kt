@@ -31,6 +31,7 @@ class PuenteActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         web = WebView(this)
         web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = true
         web.webChromeClient = WebChromeClient()
         web.addJavascriptInterface(Puente(), "Puente")

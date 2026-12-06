@@ -284,6 +284,9 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+// El WebView de Android puede no tener localStorage: nunca debe frenar la pantalla.
+const lsGet = (k) => { try { return window.localStorage ? window.localStorage.getItem(k) : null; } catch (e) { return null; } };
+const lsSet = (k, v) => { try { if (window.localStorage) window.localStorage.setItem(k, v); } catch (e) {} };
 const corto = (g) => String(g).split("::").pop();
 
 document.querySelectorAll(".i[data-x]").forEach((b) => b.onclick = () => $(b.dataset.x).classList.toggle("on"));
@@ -328,7 +331,7 @@ function cargar() {
   $("eta").textContent = p >= 1 ? "Todo lo de hoy, listo." : (h.etaMin ? "⏱ ~" + h.etaMin + " min para la meta" : "");
   $("pend").textContent = h.pendientes + " tarjetas pendientes en Anki";
   const clave = "festejo-" + r.hoyIso;
-  if (p >= 1 && h.hechas > 0 && !localStorage.getItem(clave)) { localStorage.setItem(clave, "1"); confeti(); }
+  if (p >= 1 && h.hechas > 0 && !lsGet(clave)) { lsSet(clave, "1"); confeti(); }
 
   // Plan
   const pl = r.plan;
@@ -410,12 +413,12 @@ function confeti() {
 function irTab(n) {
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.p === n));
   document.querySelectorAll(".pane").forEach((d) => d.classList.toggle("on", d.id === "p-" + n));
-  try { localStorage.setItem("tab", n); } catch (e) {}
+  lsSet("tab", n);
   document.querySelectorAll(".hm-scroll").forEach((x) => x.scrollLeft = 99999);
   scrollTo(0, 0);
 }
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => irTab(b.dataset.p));
-irTab(localStorage.getItem("tab") || "hoy");
+irTab(lsGet("tab") || "hoy");
 
 // ---------- Heatmap tipo calendario ----------
 function renderHeat(id, heat, hoyIso, semanas) {
