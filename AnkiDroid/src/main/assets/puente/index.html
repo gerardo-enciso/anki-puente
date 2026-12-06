@@ -492,7 +492,10 @@ function renderDiag(pl) {
   const dg = pl && pl.diagnostico;
   if (!dg) {
     bd.style.background = "transparent";
-    el.innerHTML = '<div class="card"><div class="vac">Aún no hay diagnóstico. En tu PC corre <b>/plan-anki-semanal</b>; cuando sincronices aparece aquí, con 6 módulos cortos.</div></div>';
+    const estado = !pl ? "Este celular todavía no tiene ningún plan."
+      : "Este celular tiene el plan del <b>" + esc(pl.generado || "?") + "</b>, pero sin diagnóstico.";
+    el.innerHTML = '<div class="card"><div class="vac">Aún no hay diagnóstico. ' + estado +
+      ' Sincroniza Anki Puente (si pregunta, elige <b>Descargar de AnkiWeb</b>) y toca ↻. Si ya lo hiciste, en tu PC corre <b>/plan-anki-semanal</b>.</div></div>';
     return;
   }
   const dias = dg.generado ? Math.round((new Date() - new Date(dg.generado + "T12:00:00")) / 864e5) : 0;
