@@ -168,6 +168,9 @@ class DeckAdapter(
         // Set deck name and colour. Filtered decks have their own colour
         binding.deckName.text = node.lastDeckNameComponent
         binding.deckName.setTextColor(if (node.filtered) deckNameDynColor else deckNameDefaultColor)
+        // Anki Puente: jerarquía visual (curso en negrita y más grande, subtemas más suaves)
+        binding.deckName.setTypeface(null, if (node.depth == 0) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        binding.deckName.textSize = if (node.depth == 0) 18f else 16f
 
         // Set the card counts and their colors
         binding.deckNew.text = node.newCount.toString()

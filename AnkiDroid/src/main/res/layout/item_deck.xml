@@ -4,6 +4,14 @@
   ~ SPDX-FileCopyrightText: Copyright (c) 2009 Daniel Svärd <daniel.svard@gmail.com>
   ~ SPDX-FileCopyrightText: Copyright (c) 2011 Norbert Nagold <norbert.nagold@gmail.com>
   -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp"
+    android:background="@drawable/puente_card_bg">
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/deck_layout"
@@ -42,13 +50,13 @@
             android:id="@+id/deck_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
+            android:minHeight="56dp"
             android:background="@color/transparent"
             android:gravity="start|center_vertical"
             android:maxLines="2"
             android:ellipsize="end"
             android:textColor="?android:textColorPrimary"
-            android:textSize="20sp"
+            android:textSize="17sp"
             android:textStyle="bold"
             tools:text="Deck name" />
     </LinearLayout>
@@ -70,10 +78,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:background="@color/transparent"
             android:gravity="center"
-            android:paddingEnd="5dip"
-            android:textSize="14sp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/puente_chip_bg"
+            android:minWidth="30dp"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:textStyle="bold"
+            android:textSize="13sp"
             tools:text="10" />
 
         <com.ichi2.ui.FixedTextView
@@ -82,10 +96,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:background="@color/transparent"
             android:gravity="center"
-            android:paddingEnd="5dip"
-            android:textSize="14sp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/puente_chip_bg"
+            android:minWidth="30dp"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:textStyle="bold"
+            android:textSize="13sp"
             tools:text="42" />
 
         <com.ichi2.ui.FixedTextView
@@ -94,10 +114,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:layout_marginEnd="6dip"
-            android:background="@color/transparent"
-            android:gravity="center"
-            android:textSize="14sp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/puente_chip_bg"
+            android:minWidth="30dp"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:textStyle="bold"
+            android:textSize="13sp"
             tools:text="13" />
     </LinearLayout>
 </RelativeLayout>
+</FrameLayout>

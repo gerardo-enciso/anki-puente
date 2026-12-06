@@ -111,6 +111,42 @@
   .start { position:fixed; left:14px; right:14px; bottom:calc(env(safe-area-inset-bottom) + 16px); border:none; border-radius:18px; padding:17px;
            font-size:17px; font-weight:800; color:#fff; letter-spacing:.02em;
            background:linear-gradient(135deg,#4338ca,#7c3aed); box-shadow:0 10px 24px rgba(79,70,229,.4); }
+
+  /* ---------- Pestañas (módulos) ---------- */
+  .tabs { position:sticky; top:0; z-index:5; display:flex; gap:6px; overflow-x:auto; padding:6px 2px 10px; margin:0 -2px 6px;
+          background:linear-gradient(var(--bg) 80%, transparent); scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { flex:none; border:1px solid var(--bd); background:var(--card); color:var(--mut); border-radius:999px; padding:9px 15px; font-size:14px; font-weight:700; }
+  .tab.on { background:var(--acc); border-color:var(--acc); color:#fff; box-shadow:0 4px 12px rgba(79,70,229,.3); }
+  .tab .bd { display:inline-block; min-width:8px; height:8px; border-radius:50%; margin-left:6px; vertical-align:middle; }
+  .pane { display:none; } .pane.on { display:block; animation:ent .25s ease; }
+  @keyframes ent { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+  /* ---------- Diagnóstico ---------- */
+  .mod { background:var(--card); border:1px solid var(--bd); border-radius:20px; margin-bottom:12px; box-shadow:var(--sh); overflow:hidden; }
+  .mod-h { display:flex; align-items:center; gap:12px; padding:14px 16px; width:100%; border:none; background:none; color:var(--tx); text-align:left; }
+  .sem { width:14px; height:14px; border-radius:50%; flex:none; background:var(--mut); box-shadow:0 0 0 4px rgba(128,128,128,.15); }
+  .sem.ok { background:var(--ok); box-shadow:0 0 0 4px rgba(22,163,74,.18); } .sem.warn { background:var(--warn); box-shadow:0 0 0 4px rgba(217,119,6,.18); } .sem.bad { background:var(--bad); box-shadow:0 0 0 4px rgba(220,38,38,.18); }
+  .mod-h .tt { flex:1; min-width:0; } .mod-h .q { font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--mut); }
+  .mod-h .v { font-size:15px; font-weight:700; line-height:1.35; margin-top:2px; }
+  .mod-h .chev { color:var(--mut); font-size:18px; transition:transform .2s; } .mod.on .chev { transform:rotate(90deg); }
+  .mod-b { display:none; padding:2px 16px 16px; } .mod.on .mod-b { display:block; }
+  .bar { display:flex; align-items:center; gap:10px; margin:8px 0; font-size:13.5px; }
+  .bar .l { width:92px; flex:none; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .tr { flex:1; height:12px; background:var(--soft); border-radius:99px; overflow:hidden; }
+  .bar .tr i { display:block; height:100%; border-radius:99px; }
+  .bar .n { width:88px; flex:none; text-align:right; color:var(--mut); font-size:12.5px; }
+  .strip { display:flex; gap:5px; } .strip div { flex:1; text-align:center; font-size:11px; color:var(--mut); }
+  .strip i { display:block; height:34px; border-radius:9px; background:var(--soft); margin-bottom:4px; } .strip i.ok { background:var(--ok); opacity:.85; } .strip i.no { background:var(--bad); opacity:.25; }
+  .strip em { font-style:normal; font-size:15px; display:block; height:20px; }
+  .nums { display:flex; gap:8px; } .num { flex:1; background:var(--soft); border-radius:14px; padding:12px 8px; text-align:center; }
+  .num b { display:block; font-size:22px; } .num span { font-size:12px; color:var(--mut); } .num .fl { font-size:13px; font-weight:800; }
+  .fl.up { color:var(--ok); } .fl.down { color:var(--bad); } .fl.eq { color:var(--mut); }
+  .accion { background:linear-gradient(135deg,#4338ca,#7c3aed); border-radius:22px; padding:18px; color:#fff; margin-bottom:14px; box-shadow:0 8px 24px rgba(79,70,229,.3); }
+  .accion .q { font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; opacity:.85; } .accion .v { font-size:18px; font-weight:800; margin:6px 0 12px; line-height:1.3; }
+  .accion .btn { background:#fff; color:#4338ca; width:100%; padding:13px; font-size:15px; }
+  .suave { background:rgba(22,163,74,.1); border:1px solid rgba(22,163,74,.3); color:var(--tx); border-radius:16px; padding:12px 14px; margin-bottom:12px; font-size:14px; line-height:1.45; }
+  .nd { color:var(--mut); font-size:13.5px; line-height:1.5; }
   .err { color:var(--bad); font-size:13px; margin-bottom:8px; }
   canvas#cf { position:fixed; inset:0; pointer-events:none; }
 </style>
@@ -132,7 +168,16 @@
   <div class="b-foot"><span id="xpA"></span><span id="xpB"></span></div>
 </div>
 
-<!-- Hoy -->
+<!-- Pestañas -->
+<div class="tabs" id="tabs">
+  <button class="tab on" data-p="hoy">⚡ Hoy</button>
+  <button class="tab" data-p="diag">🩺 Diagnóstico<span class="bd" id="bdDiag"></span></button>
+  <button class="tab" data-p="plan">📌 Plan</button>
+  <button class="tab" data-p="exam">📅 Exámenes</button>
+  <button class="tab" data-p="prog">📈 Progreso</button>
+</div>
+
+<div class="pane on" id="p-hoy">
 <div class="card">
   <div class="h"><div class="t"><span class="em">⚡</span>Hoy</div><button class="i" data-x="x-hoy">i</button></div>
   <div class="exp" id="x-hoy">La meta sale de tu plan semanal; sin plan, es todo lo que Anki tiene para hoy. Con <b>la mitad</b> ya aseguras la racha (la marca del anillo). Si ayer no llegaste, hoy sube un poco, con tope. El tiempo estimado usa tu ritmo real de las últimas 2 semanas.</div>
@@ -152,22 +197,21 @@
     </div>
   </div>
 </div>
-
-<!-- Plan -->
-<div class="card">
-  <div class="h"><div class="t"><span class="em">📌</span>Plan de la semana</div><button class="i" data-x="x-plan">i</button></div>
-  <div class="exp" id="x-plan">Lo arma Claude en tu PC cada semana (<b>/plan-anki-semanal</b>): cruza tus estadísticas FSRS, tu ritmo real de esta app, tus exámenes y tu dominio por tema de LearnHarness. Toca la <b>i</b> de cada alerta para ver qué significa y qué hacer.</div>
-  <div id="plan"></div>
-</div>
-
-<!-- Riesgo -->
 <div class="card">
   <div class="h"><div class="t"><span class="em">⚠️</span>En riesgo</div><button class="i" data-x="x-riesgo">i</button></div>
   <div class="exp" id="x-riesgo">Los 3 cursos donde más se te escapa lo aprendido. Suma tarjetas con <b>menos de 70 % de probabilidad de recordarlas</b> (FSRS), tarjetas <b>atrasadas</b> más de 2 días y cursos <b>sin tocar</b> hace 7 días o más; pesa más si tienes examen cerca. <b>Rescatar</b> arma un repaso solo con esas tarjetas (máx. 100), empezando por las que estás más cerca de olvidar.</div>
   <div id="riesgo"></div>
 </div>
-
-<!-- Exámenes -->
+</div>
+<div class="pane" id="p-diag"><div id="diag"></div></div>
+<div class="pane" id="p-plan">
+<div class="card">
+  <div class="h"><div class="t"><span class="em">📌</span>Plan de la semana</div><button class="i" data-x="x-plan">i</button></div>
+  <div class="exp" id="x-plan">Lo arma Claude en tu PC cada semana (<b>/plan-anki-semanal</b>): cruza tus estadísticas FSRS, tu ritmo real de esta app, tus exámenes y tu dominio por tema de LearnHarness. Toca la <b>i</b> de cada alerta para ver qué significa y qué hacer.</div>
+  <div id="plan"></div>
+</div>
+</div>
+<div class="pane" id="p-exam">
 <div class="card">
   <div class="h"><div class="t"><span class="em">📅</span>Exámenes</div><button class="i" data-x="x-ex">i</button></div>
   <div class="exp" id="x-ex">Mandan en el plan y en el riesgo. Se guardan en tu colección y viajan por AnkiWeb (los ves en la PC y en el celular). Desaparecen solos al día siguiente de la fecha.</div>
@@ -181,14 +225,15 @@
   </form>
   <button class="btn sec add" id="nuevoEx">＋ Agregar examen</button>
 </div>
-
-<!-- Retención -->
+</div>
+<div class="pane" id="p-prog">
 <div class="card">
   <div class="h"><div class="t"><span class="em">📈</span>Retención real · 30 días</div><button class="i" data-x="x-ret">i</button></div>
   <div class="exp" id="x-ret">De lo que repasaste, qué porcentaje <b>recordaste</b>. <b>Jóvenes</b>: intervalo menor de 21 días. <b>Maduras</b>: 21 días o más. Lo sano: 85-90 %. Si bajan las maduras, estás olvidando cosas que creías firmes. Abajo, tus repasos de los últimos 6 meses.</div>
   <div class="stats" id="ret"></div>
   <div class="heat"><div class="grid" id="grid"></div></div>
   <div class="leg">menos <i style="background:var(--soft)"></i><i style="background:rgba(79,70,229,.35)"></i><i style="background:rgba(79,70,229,.65)"></i><i style="background:rgba(79,70,229,1)"></i> más</div>
+</div>
 </div>
 
 <button class="start" id="empezar">EMPEZAR REPASO</button>
@@ -259,6 +304,8 @@ function cargar() {
     $("plan").innerHTML = html;
   }
 
+  renderDiag(pl);
+
   // Riesgo
   if (!r.riesgo.length) $("riesgo").innerHTML = '<div class="vac">Nada en riesgo. Bien ahí, sigue así.</div>';
   else $("riesgo").innerHTML = r.riesgo.map((x, k) => {
@@ -318,6 +365,61 @@ function confeti() {
     P.forEach((p) => { p.y += p.v; p.x += Math.sin((t + p.r) / 12); x.fillStyle = "hsl(" + p.h + ",85%,58%)"; x.fillRect(p.x, p.y, p.s, p.s * .6); });
     if (t++ < 230) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height);
   })();
+}
+
+// ---------- Pestañas ----------
+function irTab(n) {
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.p === n));
+  document.querySelectorAll(".pane").forEach((d) => d.classList.toggle("on", d.id === "p-" + n));
+  try { localStorage.setItem("tab", n); } catch (e) {}
+  scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach((b) => b.onclick = () => irTab(b.dataset.p));
+irTab(localStorage.getItem("tab") || "hoy");
+
+// ---------- Diagnóstico (lo escribe la skill /plan-anki-semanal en plan.diagnostico) ----------
+const SEM = { ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)" };
+function grafico(g) {
+  if (!g || !g.datos) return "";
+  const d = g.datos;
+  if (g.tipo === "barras") return d.map((x) => {
+    const v = Math.max(0, Math.min(100, x.valor ?? 0));
+    return '<div class="bar"><span class="l">' + esc(x.etiqueta) + '</span><span class="tr"><i style="width:' + v + "%;background:" + (SEM[x.semaforo] || "var(--acc)") + '"></i></span><span class="n">' + esc(x.nota ?? v + "%") + "</span></div>";
+  }).join("");
+  if (g.tipo === "tira") return '<div class="strip">' + d.map((x) =>
+    '<div><i class="' + (x.ok ? "ok" : "no") + '"></i><em>' + esc(x.motivo || "") + "</em>" + esc(x.dia || "") + "</div>").join("") + "</div>";
+  if (g.tipo === "numeros") return '<div class="nums">' + d.map((x) =>
+    '<div class="num"><b>' + esc(x.valor) + '</b><span>' + esc(x.etiqueta) + '</span><div class="fl ' + (x.tendencia || "eq") + '">' + (x.tendencia === "up" ? "▲" : x.tendencia === "down" ? "▼" : "＝") + " " + esc(x.cambio ?? "") + "</div></div>").join("") + "</div>";
+  return "";
+}
+function renderDiag(pl) {
+  const el = $("diag"), bd = $("bdDiag");
+  const dg = pl && pl.diagnostico;
+  if (!dg) {
+    bd.style.background = "transparent";
+    el.innerHTML = '<div class="card"><div class="vac">Aún no hay diagnóstico. En tu PC corre <b>/plan-anki-semanal</b>; cuando sincronices aparece aquí, con 6 módulos cortos.</div></div>';
+    return;
+  }
+  const dias = dg.generado ? Math.round((new Date() - new Date(dg.generado + "T12:00:00")) / 864e5) : 0;
+  let html = "";
+  if (dias >= 3) html += '<div class="suave" style="background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.35)">⏳ Este diagnóstico es de hace ' + dias + " días. Córrelo de nuevo en tu PC para actualizarlo.</div>";
+  if (dg.reentrada) html += '<div class="suave">🌱 ' + esc(dg.mensaje || "Volviste, y eso es lo que cuenta. Hoy solo lo urgente.") + "</div>";
+  if (dg.accion) html += '<div class="accion"><div class="q">Lo primero de hoy</div><div class="v">' + esc(dg.accion.texto) + "</div>" +
+    (dg.accion.grupo ? '<button class="btn" data-g="' + esc(dg.accion.grupo) + '">' + esc(dg.accion.boton || "Empezar") + "</button>" : "") + "</div>";
+  const peor = (dg.modulos || []).some((m) => m.semaforo === "bad") ? "bad" : (dg.modulos || []).some((m) => m.semaforo === "warn") ? "warn" : "ok";
+  bd.style.background = SEM[peor];
+  html += (dg.modulos || []).map((m, k) =>
+    '<div class="mod' + (k === 0 ? " on" : "") + '"><button class="mod-h"><span class="sem ' + esc(m.semaforo || "") + '"></span><span class="tt"><div class="q">' + esc(m.titulo) +
+    '</div><div class="v">' + esc(m.veredicto) + '</div></span><span class="chev">›</span></button><div class="mod-b">' +
+    (grafico(m.grafico) || '<div class="nd">' + esc(m.nota || "Pocos datos todavía: voy aprendiendo de ti.") + "</div>") +
+    (m.grafico && m.nota ? '<div class="nd" style="margin-top:10px">' + esc(m.nota) + "</div>" : "") + "</div></div>").join("");
+  html += '<div class="gen">Diagnóstico generado el ' + esc(dg.generado || "–") + "</div>";
+  el.innerHTML = html;
+  el.querySelectorAll(".mod-h").forEach((b) => b.onclick = () => b.parentElement.classList.toggle("on"));
+  el.querySelectorAll("button[data-g]").forEach((b) => b.onclick = () => {
+    const o = JSON.parse(Puente.rescatar(b.dataset.g));
+    if (o.error) Puente.aviso("No se pudo armar el rescate: " + o.error);
+  });
 }
 
 cargar();
