@@ -155,6 +155,24 @@
   .ck-b button b { display:block; font-size:24px; margin-bottom:4px; }
   .ck-b button:active { background:var(--soft); transform:scale(.97); }
   .ck-skip { display:block; margin:10px auto 0; border:none; background:none; color:var(--mut); font-size:13px; padding:6px; }
+
+  /* ---------- Heatmap tipo calendario ---------- */
+  .hm { display:flex; gap:6px; }
+  .hm-days { display:grid; grid-template-rows:repeat(7,13px); gap:3px; margin-top:17px; font-size:10px; line-height:13px; color:var(--mut); }
+  .hm-scroll { overflow-x:auto; flex:1; min-width:0; padding-bottom:4px; scrollbar-width:none; } .hm-scroll::-webkit-scrollbar { display:none; }
+  .hm-months { display:grid; grid-auto-flow:column; grid-auto-columns:13px; column-gap:3px; height:14px; margin-bottom:3px; font-size:10px; color:var(--mut); }
+  .hm-months span { white-space:nowrap; overflow:visible; }
+  .hm-grid { display:grid; grid-template-rows:repeat(7,13px); grid-auto-flow:column; grid-auto-columns:13px; gap:3px; width:max-content; }
+  .hm-grid i { display:block; border-radius:3px; background:rgba(128,128,128,.18); }
+  .hm-grid i.l1 { background:rgba(79,70,229,.30); } .hm-grid i.l2 { background:rgba(79,70,229,.55); }
+  .hm-grid i.l3 { background:rgba(79,70,229,.80); } .hm-grid i.l4 { background:rgba(79,70,229,1); }
+  .hm-grid i.hoy { outline:2px solid var(--acc); outline-offset:1px; } .hm-grid i.fut { visibility:hidden; }
+  .hm-det { min-height:20px; margin-top:8px; font-size:13px; color:var(--mut); }
+  .hm-st { display:flex; gap:8px; margin-top:6px; }
+  .hm-st div { flex:1; background:var(--soft); border-radius:12px; padding:9px 6px; text-align:center; }
+  .hm-st b { display:block; font-size:18px; } .hm-st span { font-size:11px; color:var(--mut); }
+  .hm-leg { display:flex; gap:4px; align-items:center; font-size:11px; color:var(--mut); margin-top:10px; justify-content:flex-end; }
+  .hm-leg i { width:11px; height:11px; border-radius:3px; display:inline-block; background:rgba(128,128,128,.18); }
   .err { color:var(--bad); font-size:13px; margin-bottom:8px; }
   canvas#cf { position:fixed; inset:0; pointer-events:none; }
 </style>
@@ -218,6 +236,11 @@
   </div>
 </div>
 <div class="card">
+  <div class="h"><div class="t"><span class="em">🗓️</span>Actividad · último año</div><button class="i" data-x="x-act">i</button></div>
+  <div class="exp" id="x-act">Cada cuadro es un día; más oscuro = más repasos. El cuadro con borde es hoy. Toca un día para ver cuántos repasos hiciste.</div>
+  <div id="hmHoy"></div>
+</div>
+<div class="card">
   <div class="h"><div class="t"><span class="em">⚠️</span>En riesgo</div><button class="i" data-x="x-riesgo">i</button></div>
   <div class="exp" id="x-riesgo">Los 3 cursos donde más se te escapa lo aprendido. Suma tarjetas con <b>menos de 70 % de probabilidad de recordarlas</b> (FSRS), tarjetas <b>atrasadas</b> más de 2 días y cursos <b>sin tocar</b> hace 7 días o más; pesa más si tienes examen cerca. <b>Rescatar</b> arma un repaso solo con esas tarjetas (máx. 100), empezando por las que estás más cerca de olvidar.</div>
   <div id="riesgo"></div>
@@ -248,11 +271,10 @@
 </div>
 <div class="pane" id="p-prog">
 <div class="card">
-  <div class="h"><div class="t"><span class="em">📈</span>Retención real · 30 días</div><button class="i" data-x="x-ret">i</button></div>
+  <div class="h"><div class="t"><span class="em">📈</span>Retención y actividad</div><button class="i" data-x="x-ret">i</button></div>
   <div class="exp" id="x-ret">De lo que repasaste, qué porcentaje <b>recordaste</b>. <b>Jóvenes</b>: intervalo menor de 21 días. <b>Maduras</b>: 21 días o más. Lo sano: 85-90 %. Si bajan las maduras, estás olvidando cosas que creías firmes. Abajo, tus repasos de los últimos 6 meses.</div>
   <div class="stats" id="ret"></div>
-  <div class="heat"><div class="grid" id="grid"></div></div>
-  <div class="leg">menos <i style="background:var(--soft)"></i><i style="background:rgba(79,70,229,.35)"></i><i style="background:rgba(79,70,229,.65)"></i><i style="background:rgba(79,70,229,1)"></i> más</div>
+  <div id="hmProg" style="margin-top:14px"></div>
 </div>
 </div>
 
@@ -360,12 +382,8 @@ function cargar() {
   $("ret").innerHTML =
     '<div class="stat"><b style="color:' + color(pj) + '">' + (pj == null ? "–" : pj + "%") + "</b><span>jóvenes · " + (r.retencion.joven?.total || 0) + " repasos</span></div>" +
     '<div class="stat"><b style="color:' + color(pm) + '">' + (pm == null ? "–" : pm + "%") + "</b><span>maduras · " + (r.retencion.madura?.total || 0) + " repasos</span></div>";
-  const mx = Math.max(1, ...r.heatmap);
-  $("grid").innerHTML = r.heatmap.map((c) => {
-    const a = c ? (0.3 + 0.7 * c / mx).toFixed(2) : 0;
-    return "<span" + (c ? ' style="background:rgba(79,70,229,' + a + ')"' : "") + "></span>";
-  }).join("");
-  $("grid").parentElement.scrollLeft = 9999;
+  renderHeat("hmHoy", r.heatmap, r.hoyIso, 53);
+  renderHeat("hmProg", r.heatmap, r.hoyIso, 26);
 }
 
 $("fEx").onsubmit = (ev) => {
@@ -393,10 +411,49 @@ function irTab(n) {
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.p === n));
   document.querySelectorAll(".pane").forEach((d) => d.classList.toggle("on", d.id === "p-" + n));
   try { localStorage.setItem("tab", n); } catch (e) {}
+  document.querySelectorAll(".hm-scroll").forEach((x) => x.scrollLeft = 99999);
   scrollTo(0, 0);
 }
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => irTab(b.dataset.p));
 irTab(localStorage.getItem("tab") || "hoy");
+
+// ---------- Heatmap tipo calendario ----------
+function renderHeat(id, heat, hoyIso, semanas) {
+  const el = $(id);
+  const hoy = new Date(hoyIso + "T12:00:00");
+  const dow = (hoy.getDay() + 6) % 7; // 0 = lunes
+  const total = (semanas - 1) * 7 + dow + 1;
+  const vals = [];
+  for (let i = 0; i < total; i++) { const k = heat.length - total + i; vals.push(k >= 0 ? heat[k] : 0); }
+  const mx = Math.max(1, ...vals);
+  const lv = (v) => v <= 0 ? 0 : v <= mx * .25 ? 1 : v <= mx * .5 ? 2 : v <= mx * .75 ? 3 : 4;
+  const fecha = (i) => new Date(hoy.getTime() - (total - 1 - i) * 864e5);
+  const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  let meses = "", prev = -1;
+  for (let c = 0; c < semanas; c++) {
+    const m = fecha(c * 7).getMonth();
+    meses += "<span>" + (m !== prev ? MES[m] : "") + "</span>"; prev = m;
+  }
+  let celdas = "";
+  for (let i = 0; i < total; i++) celdas += '<i class="l' + lv(vals[i]) + (i === total - 1 ? " hoy" : "") + '" data-i="' + i + '"></i>';
+  const act = vals.filter((v) => v > 0).length, suma = vals.reduce((a, b) => a + b, 0);
+  let mejor = 0, cur = 0;
+  vals.forEach((v) => { cur = v > 0 ? cur + 1 : 0; if (cur > mejor) mejor = cur; });
+  let actual = 0;
+  for (let i = total - 1; i >= 0; i--) { if (vals[i] > 0) actual++; else if (i === total - 1) continue; else break; }
+  el.innerHTML =
+    '<div class="hm"><div class="hm-days"><span>L</span><span></span><span>X</span><span></span><span>V</span><span></span><span>D</span></div>' +
+    '<div class="hm-scroll"><div class="hm-months" style="grid-template-columns:repeat(' + semanas + ',13px)">' + meses + '</div><div class="hm-grid">' + celdas + "</div></div></div>" +
+    '<div class="hm-det">Toca un día para ver el detalle.</div>' +
+    '<div class="hm-st"><div><b>' + act + "</b><span>días con repasos</span></div><div><b>" + mejor + "</b><span>racha más larga</span></div><div><b>" +
+    (act ? Math.round(suma / act) : 0) + "</b><span>repasos por día activo</span></div></div>" +
+    '<div class="hm-leg">menos <i></i><i style="background:rgba(79,70,229,.3)"></i><i style="background:rgba(79,70,229,.55)"></i><i style="background:rgba(79,70,229,.8)"></i><i style="background:rgba(79,70,229,1)"></i> más</div>';
+  el.querySelectorAll(".hm-grid i").forEach((c) => c.onclick = () => {
+    const i = +c.dataset.i, d = fecha(i);
+    el.querySelector(".hm-det").textContent = d.toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" }) + ": " + (vals[i] ? vals[i] + " repasos" : "sin repasos");
+  });
+  const sc = el.querySelector(".hm-scroll"); sc.scrollLeft = 99999;
+}
 
 // ---------- Check-in de un toque ----------
 let ckDia = null;

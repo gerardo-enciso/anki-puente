@@ -210,9 +210,9 @@ object PuenteDatos {
                 }
             }
 
-        // ---- Heatmap: 182 días
+        // ---- Heatmap: 371 días (53 semanas)
         val heat = JSONArray()
-        for (idx in 181 downTo 0) heat.put(porDia[idx])
+        for (idx in 370 downTo 0) heat.put(porDia[idx])
 
         // ---- Exámenes activos
         val examenes = PuenteAlmacen.examenesActivos(almacen, hoyIso)
