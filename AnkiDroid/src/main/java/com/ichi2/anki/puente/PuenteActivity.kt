@@ -112,25 +112,62 @@ class PuenteActivity : AppCompatActivity() {
                 error(e)
             }
 
-        /** Agrega o reemplaza un examen: {"id","nombre","fecha":"yyyy-MM-dd","mazos":[...]}. */
+        /**
+         * Agrega o reemplaza un examen del celular: {"id","nombre","fecha":"yyyy-MM-dd","mazos":[...]}.
+         * Con "borrar":true lo quita; si venía de la PC, queda marcado en `examenes_borrados`.
+         * Todo va a `_Puente::Registro`, que es lo único que escribe el celular.
+         */
         @JavascriptInterface
         fun guardarExamen(json: String): String =
             try {
                 val ex = JSONObject(json)
                 runBlocking {
                     withCol {
-                        // primero calcular (puede escribir el registro del día) y recién después leer lo guardado
-                        val hoy = PuenteDatos.calcular(this, prefs).optString("hoyIso")
-                        val datos = PuenteAlmacen.leer(this)
-                        val previos = PuenteAlmacen.examenesActivos(datos, hoy)
+                        val propio = PuenteAlmacen.leerRegistro(this)
+                        val lista = propio.optJSONArray("examenes") ?: JSONArray()
                         val nuevos = JSONArray()
-                        for (k in 0 until previos.length()) {
-                            val p = previos.getJSONObject(k)
+                        for (k in 0 until lista.length()) {
+                            val p = lista.optJSONObject(k) ?: continue
                             if (p.optString("id") != ex.optString("id")) nuevos.put(p.apply { remove("dias") })
                         }
-                        if (!ex.optBoolean("borrar")) nuevos.put(ex)
-                        datos.put("examenes", nuevos)
-                        PuenteAlmacen.escribir(this, datos)
+                        val borrados = propio.optJSONArray("examenes_borrados") ?: JSONArray()
+                        if (ex.optBoolean("borrar")) {
+                            borrados.put(ex.optString("id"))
+                        } else {
+                            nuevos.put(ex)
+                        }
+                        propio.put("examenes", nuevos)
+                        propio.put("examenes_borrados", borrados)
+                        PuenteAlmacen.escribirRegistro(this, propio)
+                    }
+                }
+                JSONObject().put("ok", true).toString()
+            } catch (e: Exception) {
+                error(e)
+            }
+
+        /** Check-in de un toque: por qué un día quedó en blanco. [motivo] = cansado | sin_tiempo | pendientes | olvido. */
+        @JavascriptInterface
+        fun checkin(
+            dia: String,
+            motivo: String,
+        ): String =
+            try {
+                if (motivo !in MOTIVOS) throw IllegalArgumentException("Motivo desconocido: $motivo")
+                runBlocking {
+                    withCol {
+                        val propio = PuenteAlmacen.leerRegistro(this)
+                        val lista = propio.optJSONArray("checkins") ?: JSONArray()
+                        val nuevos = JSONArray()
+                        for (k in 0 until lista.length()) {
+                            val p = lista.optJSONObject(k) ?: continue
+                            if (p.optString("dia") != dia) nuevos.put(p)
+                        }
+                        nuevos.put(JSONObject().put("dia", dia).put("motivo", motivo))
+                        val recorte = JSONArray()
+                        for (k in maxOf(0, nuevos.length() - 60) until nuevos.length()) recorte.put(nuevos.get(k))
+                        propio.put("checkins", recorte)
+                        PuenteAlmacen.escribirRegistro(this, propio)
                     }
                 }
                 JSONObject().put("ok", true).toString()
@@ -145,6 +182,8 @@ class PuenteActivity : AppCompatActivity() {
     }
 
     companion object {
+        private val MOTIVOS = setOf("cansado", "sin_tiempo", "pendientes", "olvido", "omitir")
+
         /** Se muestra una vez por arranque de la app, al abrir la lista de mazos. */
         var mostrado = false
 

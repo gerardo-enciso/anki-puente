@@ -147,6 +147,14 @@
   .accion .btn { background:#fff; color:#4338ca; width:100%; padding:13px; font-size:15px; }
   .suave { background:rgba(22,163,74,.1); border:1px solid rgba(22,163,74,.3); color:var(--tx); border-radius:16px; padding:12px 14px; margin-bottom:12px; font-size:14px; line-height:1.45; }
   .nd { color:var(--mut); font-size:13.5px; line-height:1.5; }
+
+  /* ---------- Check-in de un toque ---------- */
+  .ck { border:1px solid rgba(79,70,229,.35); background:linear-gradient(180deg,rgba(79,70,229,.08),transparent); }
+  .ck-b { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .ck-b button { border:1px solid var(--bd); background:var(--card); color:var(--tx); border-radius:14px; padding:14px 8px; font-size:14px; font-weight:700; line-height:1.3; }
+  .ck-b button b { display:block; font-size:24px; margin-bottom:4px; }
+  .ck-b button:active { background:var(--soft); transform:scale(.97); }
+  .ck-skip { display:block; margin:10px auto 0; border:none; background:none; color:var(--mut); font-size:13px; padding:6px; }
   .err { color:var(--bad); font-size:13px; margin-bottom:8px; }
   canvas#cf { position:fixed; inset:0; pointer-events:none; }
 </style>
@@ -178,6 +186,18 @@
 </div>
 
 <div class="pane on" id="p-hoy">
+<!-- Check-in -->
+<div class="card ck" id="ck" style="display:none">
+  <div class="h"><div class="t"><span class="em">💬</span><span id="ckT">¿Qué pasó?</span></div></div>
+  <div class="vac">Un toque basta. Me sirve para ayudarte mejor, no para juzgarte.</div>
+  <div class="ck-b">
+    <button data-m="cansado"><b>😴</b>Cansado</button>
+    <button data-m="sin_tiempo"><b>⏰</b>Sin tiempo</button>
+    <button data-m="pendientes"><b>😵</b>Muchas pendientes</button>
+    <button data-m="olvido"><b>🤷</b>Se me olvidó</button>
+  </div>
+  <button class="ck-skip" data-m="omitir">Prefiero no decir</button>
+</div>
 <div class="card">
   <div class="h"><div class="t"><span class="em">⚡</span>Hoy</div><button class="i" data-x="x-hoy">i</button></div>
   <div class="exp" id="x-hoy">La meta sale de tu plan semanal; sin plan, es todo lo que Anki tiene para hoy. Con <b>la mitad</b> ya aseguras la racha (la marca del anillo). Si ayer no llegaste, hoy sube un poco, con tope. El tiempo estimado usa tu ritmo real de las últimas 2 semanas.</div>
@@ -256,7 +276,8 @@ function cargar() {
   let r;
   try { r = JSON.parse(Puente.datos()); } catch (e) { $("err").textContent = "No pude leer la colección: " + e; return; }
   if (r.error) { $("err").textContent = "Error: " + r.error; return; }
-  $("err").textContent = "";
+  $("err").textContent = r.aviso || "";
+  renderCheckin(r.checkin);
 
   // Banner
   const f = new Date(r.hoyIso + "T12:00:00");
@@ -376,6 +397,23 @@ function irTab(n) {
 }
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => irTab(b.dataset.p));
 irTab(localStorage.getItem("tab") || "hoy");
+
+// ---------- Check-in de un toque ----------
+let ckDia = null;
+function renderCheckin(c) {
+  const el = $("ck");
+  if (!c) { el.style.display = "none"; ckDia = null; return; }
+  ckDia = c.dia;
+  $("ckT").textContent = "¿Qué pasó " + c.cuando + "?";
+  el.style.display = "";
+}
+document.querySelectorAll("#ck [data-m]").forEach((b) => b.onclick = () => {
+  if (!ckDia) return;
+  const o = JSON.parse(Puente.checkin(ckDia, b.dataset.m));
+  if (o.error) { Puente.aviso("No se guardó: " + o.error); return; }
+  Puente.aviso(b.dataset.m === "omitir" ? "Listo, sin problema." : "Anotado, gracias. Lo uso para tu plan.");
+  cargar();
+});
 
 // ---------- Diagnóstico (lo escribe la skill /plan-anki-semanal en plan.diagnostico) ----------
 const SEM = { ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)" };

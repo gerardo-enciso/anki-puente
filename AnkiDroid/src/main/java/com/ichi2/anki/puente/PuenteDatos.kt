@@ -73,7 +73,15 @@ object PuenteDatos {
         val inicioHoy = corte - DIA
         val hoyIdx = col.sched.today
         val hoyIso = fecha(inicioHoy + DIA / 2)
-        val almacen = PuenteAlmacen.leer(col)
+        // Si el JSON de un mazo técnico está dañado no se escribe nada encima: se avisa en pantalla.
+        var aviso: String? = null
+        val almacen =
+            try {
+                PuenteAlmacen.leer(col)
+            } catch (e: PuenteAlmacen.Danado) {
+                aviso = "${e.message}. No guardo nada hasta que se arregle (corre /plan-anki-semanal en la PC)."
+                JSONObject()
+            }
         val plan = almacen.optJSONObject("plan")
 
         // ---- Repasos por día (índice 0 = hoy, 1 = ayer, ...)
@@ -162,11 +170,30 @@ object PuenteDatos {
             val recorte = JSONArray()
             for (k in max(0, registro.length() - 90) until registro.length()) recorte.put(registro.get(k))
             almacen.put("registro", recorte)
-            try {
-                PuenteAlmacen.escribir(col, almacen)
-            } catch (e: Exception) {
-                // sin registro hoy; no bloquea la pantalla
+            if (aviso == null) {
+                try {
+                    val propio = PuenteAlmacen.leerRegistro(col)
+                    propio.put("registro", recorte)
+                    PuenteAlmacen.escribirRegistro(col, propio)
+                } catch (e: Exception) {
+                    // sin registro hoy; no bloquea la pantalla
+                }
             }
+        }
+
+        // ---- Check-in de un toque: el día en blanco más reciente (últimos 3) que aún no tiene motivo.
+        var checkin: JSONObject? = null
+        val hechos = almacen.optJSONArray("checkins") ?: JSONArray()
+        val respondidos = HashSet<String>()
+        for (k in 0 until hechos.length()) respondidos.add(hechos.optJSONObject(k)?.optString("dia") ?: "")
+        for (k in 1..3) {
+            if (hoyIdx - k < inicio) break
+            if (porDia[k] > 0) continue
+            val iso = fecha(inicioHoy - k * DIA + DIA / 2)
+            if (iso in respondidos) continue
+            val cuando = if (k == 1) "ayer" else if (k == 2) "anteayer" else "hace 3 días"
+            checkin = JSONObject().put("dia", iso).put("cuando", cuando)
+            break
         }
 
         // ---- Retención real de los últimos 30 días, separada por madurez (21 días)
@@ -277,5 +304,7 @@ object PuenteDatos {
                     .put("siguiente", sig?.second ?: JSONObject.NULL)
                     .put("faltan", if (sig != null) sig.first - maduras else 0),
             ).put("cursos", JSONArray(grupos))
+            .put("checkin", checkin ?: JSONObject.NULL)
+            .put("aviso", aviso ?: JSONObject.NULL)
     }
 }
