@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Anki Puente: plan, exámenes y registro guardados dentro de la colección, para que viajen por AnkiWeb.
+// Anki Puente: plan, esquema, metas SMART, exámenes y registro guardados dentro de la colección, para viajar por AnkiWeb.
 
 package com.ichi2.anki.puente
 
@@ -9,9 +9,9 @@ import org.json.JSONObject
 
 /**
  * Cada dato tiene UN solo escritor, para que la PC y el celular no se pisen entre sincronizaciones:
- * - [MAZO] (`_Puente`): `plan` y `examenes`. Lo escribe solo la PC (Claude Code con AnkiMCP). El celular solo lo lee.
- * - [MAZO_REGISTRO] (`_Puente::Registro`): `registro`, `checkins`, y los `examenes` creados en el celular
- *   (más `examenes_borrados`, las marcas para quitar exámenes que vienen de la PC). Lo escribe solo el celular.
+ * - [MAZO] (`_Puente`): `version`, `esquema`, `metas`, `plan` y `examenes`. Lo escribe solo la PC. El celular solo lo lee.
+ * - [MAZO_REGISTRO] (`_Puente::Registro`): `registro`, `checkins`, `metas`, `metas_borradas`, `examenes` y `examenes_borrados`.
+ *   Lo escribe solo el celular.
  *
  * Los datos viven como JSON en la descripción del mazo vacío, dentro de un comentario HTML para que no se vea.
  * Si el JSON de un mazo está dañado, [Danado] impide escribir encima: mejor no guardar que perder el historial.
@@ -52,28 +52,40 @@ object PuenteAlmacen {
         leerMazo(col, nombre) // si está dañado lanza Danado y no se pisa
         col.decks.id(nombre)
         val deck = col.decks.byName(nombre) ?: return
-        val visible =
-            "Mazo técnico de Anki Puente. No le agregues tarjetas ni lo borres."
-        deck.description = "$visible\n$INICIO${datos}$FIN"
+        val visible = "Mazo técnico de Anki Puente. No le agregues tarjetas ni lo borres."
+        deck.description = "$visible\n$INICIO$datos$FIN"
         col.decks.save(deck)
     }
 
     /**
-     * Vista unida de los dos mazos: `plan`, `examenes` (PC + celular, sin los borrados), `registro` y `checkins`.
-     * Si `_Puente::Registro` aún no tiene `registro`, usa el que dejó la versión anterior dentro de `_Puente`.
-     * Lanza [Danado] si alguno de los dos no se puede leer.
+     * Vista unida de los dos mazos: `esquema`, `plan`, `examenes`, `metas` (PC + celular, sin las borradas),
+     * `registro` y `checkins`. Lanza [Danado] si alguno de los dos no se puede leer.
      */
     fun leer(col: Collection): JSONObject {
         val puente = leerMazo(col, MAZO)
         val reg = leerMazo(col, MAZO_REGISTRO)
         val out = JSONObject()
+        val esquema = puente.optJSONObject("esquema")
+        if (esquema != null) out.put("esquema", esquema)
         val plan = puente.optJSONObject("plan")
         if (plan != null) out.put("plan", plan)
         out.put("registro", reg.optJSONArray("registro") ?: puente.optJSONArray("registro") ?: JSONArray())
         out.put("checkins", reg.optJSONArray("checkins") ?: JSONArray())
+        val examenes =
+            unirPorId(
+                puente.optJSONArray("examenes"),
+                reg.optJSONArray("examenes"),
+                reg.optJSONArray("examenes_borrados"),
+            )
+        out.put("examenes", examenes)
         out.put(
-            "examenes",
-            unirExamenes(puente.optJSONArray("examenes"), reg.optJSONArray("examenes"), reg.optJSONArray("examenes_borrados")),
+            "metas",
+            unirMetas(
+                puente.optJSONArray("metas"),
+                reg.optJSONArray("metas"),
+                reg.optJSONArray("metas_borradas"),
+                examenes,
+            ),
         )
         return out
     }
@@ -87,7 +99,7 @@ object PuenteAlmacen {
         datos: JSONObject,
     ) = escribirMazo(col, MAZO_REGISTRO, datos)
 
-    private fun unirExamenes(
+    private fun unirPorId(
         pc: JSONArray?,
         celular: JSONArray?,
         borrados: JSONArray?,
@@ -98,13 +110,59 @@ object PuenteAlmacen {
         for (lista in listOf(pc, celular)) {
             if (lista == null) continue
             for (k in 0 until lista.length()) {
-                val ex = lista.optJSONObject(k) ?: continue
-                val id = ex.optString("id")
-                if (id.isNotEmpty() && id !in quitados) porId[id] = ex
+                val item = lista.optJSONObject(k) ?: continue
+                val id = item.optString("id")
+                if (id.isNotEmpty() && id !in quitados) porId[id] = item
             }
         }
         val out = JSONArray()
-        for (ex in porId.values) out.put(ex)
+        for (item in porId.values) out.put(item)
+        return out
+    }
+
+    /**
+     * Une las metas SMART de la PC y del celular (gana el celular si editó el mismo `id`), quita `metas_borradas`,
+     * y proyecta cualquier examen legacy sin equivalente en `metas` como meta táctica.
+     */
+    private fun unirMetas(
+        pc: JSONArray?,
+        celular: JSONArray?,
+        borradas: JSONArray?,
+        examenes: JSONArray?,
+    ): JSONArray {
+        val quitados = HashSet<String>()
+        if (borradas != null) for (k in 0 until borradas.length()) quitados.add(borradas.optString(k))
+        val porId = LinkedHashMap<String, JSONObject>()
+        for (lista in listOf(pc, celular)) {
+            if (lista == null) continue
+            for (k in 0 until lista.length()) {
+                val m = lista.optJSONObject(k) ?: continue
+                val id = m.optString("id")
+                if (id.isNotEmpty() && id !in quitados) porId[id] = JSONObject(m.toString())
+            }
+        }
+        if (examenes != null) {
+            for (k in 0 until examenes.length()) {
+                val ex = examenes.optJSONObject(k) ?: continue
+                val id = ex.optString("id")
+                if (id.isEmpty() || id in quitados || porId.containsKey(id)) continue
+                val mazos = ex.optJSONArray("mazos") ?: continue
+                val mazo = if (mazos.length() > 0) mazos.optString(0) else ""
+                if (mazo.isEmpty()) continue
+                porId[id] =
+                    JSONObject()
+                        .put("id", id)
+                        .put("tipo", "tactica")
+                        .put("titulo", ex.optString("nombre", "Hito"))
+                        .put("mazo", mazo)
+                        .put("cobertura_obj", 100)
+                        .put("dominio_obj", 80)
+                        .put("prioridad", "alta")
+                        .put("fecha_objetivo", ex.optString("fecha"))
+            }
+        }
+        val out = JSONArray()
+        for (m in porId.values) out.put(m)
         return out
     }
 

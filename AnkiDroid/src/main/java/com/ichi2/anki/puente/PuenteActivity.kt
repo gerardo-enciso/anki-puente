@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import com.ichi2.anki.common.utils.android.showThemedToast
 import androidx.appcompat.app.AppCompatActivity
 import anki.decks.Deck.Filtered.SearchTerm.Order
 import anki.decks.DeckKt.FilteredKt.searchTerm
@@ -18,6 +17,7 @@ import anki.decks.DeckKt.filtered
 import anki.decks.filteredDeckForUpdate
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.Reviewer
+import com.ichi2.anki.common.utils.android.showThemedToast
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -67,6 +67,25 @@ class PuenteActivity : AppCompatActivity() {
             runOnUiThread { finish() }
         }
 
+        /** Selecciona un mazo por nombre y abre directamente el repaso. */
+        @JavascriptInterface
+        fun estudiarMazo(nombreMazo: String): String =
+            try {
+                val ok =
+                    runBlocking {
+                        withCol {
+                            val did = decks.idForName(nombreMazo) ?: return@withCol false
+                            decks.select(did)
+                            true
+                        }
+                    }
+                if (!ok) return JSONObject().put("error", "No existe el mazo: $nombreMazo").toString()
+                runOnUiThread { startActivity(Reviewer.getIntent(this@PuenteActivity)) }
+                JSONObject().put("ok", true).toString()
+            } catch (e: Exception) {
+                error(e)
+            }
+
         /** Arma el mazo filtrado de rescate de un curso y abre el repaso. */
         @JavascriptInterface
         fun rescatar(grupo: String): String =
@@ -104,7 +123,7 @@ class PuenteActivity : AppCompatActivity() {
                                 }
                             val did = sched.addOrUpdateFilteredDeck(nuevo).id
                             decks.select(did)
-                            findCards("deck:\"${nombre}\"").size
+                            findCards("deck:\"$nombre\"").size
                         }
                     }
                 runOnUiThread { startActivity(Reviewer.getIntent(this@PuenteActivity)) }
@@ -114,10 +133,54 @@ class PuenteActivity : AppCompatActivity() {
             }
 
         /**
-         * Agrega o reemplaza un examen del celular: {"id","nombre","fecha":"yyyy-MM-dd","mazos":[...]}.
-         * Con "borrar":true lo quita; si venía de la PC, queda marcado en `examenes_borrados`.
-         * Todo va a `_Puente::Registro`, que es lo único que escribe el celular.
+         * Agrega, edita o borra (`borrar: true`) una meta SMART en `_Puente::Registro`.
+         * Campos: {"id","tipo":"macro|tactica","titulo","mazo","cobertura_obj","dominio_obj","prioridad","fecha_objetivo"}.
          */
+        @JavascriptInterface
+        fun guardarMeta(json: String): String =
+            try {
+                val meta = JSONObject(json)
+                val id = meta.optString("id").trim()
+                if (id.isEmpty()) throw IllegalArgumentException("Falta id de la meta")
+                runBlocking {
+                    withCol {
+                        val propio = PuenteAlmacen.leerRegistro(this)
+                        val lista = propio.optJSONArray("metas") ?: JSONArray()
+                        val nuevas = JSONArray()
+                        for (k in 0 until lista.length()) {
+                            val p = lista.optJSONObject(k) ?: continue
+                            if (p.optString("id") != id) nuevas.put(p)
+                        }
+                        val borradas = propio.optJSONArray("metas_borradas") ?: JSONArray()
+                        val setBorradas = LinkedHashSet<String>()
+                        for (k in 0 until borradas.length()) setBorradas.add(borradas.optString(k))
+                        if (meta.optBoolean("borrar")) {
+                            setBorradas.add(id)
+                        } else {
+                            setBorradas.remove(id)
+                            val limpia =
+                                JSONObject()
+                                    .put("id", id)
+                                    .put("tipo", if (meta.optString("tipo") == "macro") "macro" else "tactica")
+                                    .put("titulo", meta.optString("titulo").trim().ifEmpty { "Meta" })
+                                    .put("mazo", meta.optString("mazo").trim())
+                                    .put("cobertura_obj", meta.optInt("cobertura_obj", 90).coerceIn(1, 100))
+                                    .put("dominio_obj", meta.optInt("dominio_obj", 80).coerceIn(1, 100))
+                                    .put("prioridad", meta.optString("prioridad", "alta"))
+                                    .put("fecha_objetivo", meta.optString("fecha_objetivo").trim())
+                            nuevas.put(limpia)
+                        }
+                        propio.put("metas", nuevas)
+                        propio.put("metas_borradas", JSONArray(setBorradas.toList()))
+                        PuenteAlmacen.escribirRegistro(this, propio)
+                    }
+                }
+                JSONObject().put("ok", true).toString()
+            } catch (e: Exception) {
+                error(e)
+            }
+
+        /** Compatibilidad legacy para exámenes desde versiones anteriores. */
         @JavascriptInterface
         fun guardarExamen(json: String): String =
             try {
@@ -147,7 +210,7 @@ class PuenteActivity : AppCompatActivity() {
                 error(e)
             }
 
-        /** Check-in de un toque: por qué un día quedó en blanco. [motivo] = cansado | sin_tiempo | pendientes | olvido. */
+        /** Check-in de un toque: por qué un día quedó en blanco. */
         @JavascriptInterface
         fun checkin(
             dia: String,
