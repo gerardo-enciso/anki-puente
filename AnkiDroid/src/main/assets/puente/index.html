@@ -404,12 +404,17 @@ function cargar() {
     if (x.sinTocar >= 7) t.push('<span class="tag">' + x.sinTocar + " d sin tocar</span>");
     if (x.diasMeta >= 0) t.push('<span class="tag r">meta en ' + x.diasMeta + " d</span>");
     const c = ["var(--bad)", "var(--warn)", "#eab308"][k] || "var(--mut)";
-    return '<div class="row"><span class="dot" style="background:' + c + '"></span><div class="main"><div class="nm">' + esc(corto(x.grupo)) + '</div><div class="tags">' + t.join("") + '</div></div><button class="btn sm" data-g="' + esc(x.grupo) + '">Rescatar</button></div>';
+    const puedeRescatar = ((x.olvido || 0) + (x.atrasadas || 0)) > 0;
+    const btn = puedeRescatar
+      ? '<button class="btn sm" data-g="' + esc(x.grupo) + '">Rescatar</button>'
+      : '<button class="btn sm sec" data-est="' + esc(x.grupo) + '">Repasar</button>';
+    return '<div class="row"><span class="dot" style="background:' + c + '"></span><div class="main"><div class="nm">' + esc(corto(x.grupo)) + '</div><div class="tags">' + t.join("") + '</div></div>' + btn + '</div>';
   }).join("");
   $("riesgo").querySelectorAll("button[data-g]").forEach((b) => b.onclick = () => {
     const o = JSON.parse(Puente.rescatar(b.dataset.g));
     if (o.error) Puente.aviso("No se pudo armar el rescate: " + o.error);
   });
+  $("riesgo").querySelectorAll("button[data-est]").forEach((b) => b.onclick = () => abrirMazo(b.dataset.est));
 
   // 2. MAZOS (higiene + árbol fijo)
   const hig = r.higiene || { limpio: true, inboxCount: 0, fueraDeNorma: [], vaciosLegacy: [] };

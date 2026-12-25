@@ -336,15 +336,15 @@ object PuenteDatos {
         val dueLimit = hoyIdx - 2
         col.db
             .query(
-                "select did, queue, type, ivl, due from cards",
+                "select did, queue, ivl, due from cards",
             ).use { c ->
                 while (c.moveToNext()) {
                     val did = c.getLong(0)
                     val dn = idANombre[did] ?: continue
                     if (esTecnico(dn)) continue
                     val queue = c.getInt(1)
-                    val ivl = c.getInt(3)
-                    val due = c.getInt(4)
+                    val ivl = c.getInt(2)
+                    val due = c.getInt(3)
                     val st = statsPorNombre.getOrPut(dn) { DeckCount() }
                     if (queue < 0) {
                         st.suspendidas++
@@ -389,7 +389,7 @@ object PuenteDatos {
                 val areaPath = "$cid::$area"
                 val temasJson = JSONArray()
                 for (dn in nombresExistentes.sorted()) {
-                    if (dn.startsWith("$areaPath::")) {
+                    if (dn.startsWith("$areaPath::") && dn.substringAfter("$areaPath::").indexOf("::") < 0) {
                         val tst = agregarPrefijo(statsPorNombre, dn)
                         if (tst.total > 0 || tst.suspendidas > 0) {
                             temasJson.put(
@@ -519,7 +519,11 @@ object PuenteDatos {
 
         // ---- Riesgo por curso (Top 3 áreas activas)
         val fsrs = fsrsActivo(col)
-        val grupos = todosMazos.map { grupo(it.name) }.filter { !esTecnico(it) && it != "Predeterminado" }.distinct()
+        val grupos =
+            todosMazos
+                .map { grupo(it.name) }
+                .filter { !esTecnico(it) && it != "Predeterminado" && (it.contains("::") || it !in carrilesIds) }
+                .distinct()
         val riesgo = mutableListOf<JSONObject>()
         for (g in grupos) {
             val ids = todosMazos.filter { it.name == g || it.name.startsWith("$g::") }.map { it.id }
@@ -577,7 +581,7 @@ object PuenteDatos {
             if (cid.isNotEmpty()) mazosSugeridos.add(cid)
         }
         for (dn in nombresExistentes.sorted()) {
-            if (!esTecnico(dn) && dn != "Predeterminado" && (statsPorNombre[dn]?.total ?: 0) > 0) {
+            if (!esTecnico(dn) && dn != "Predeterminado" && agregarPrefijo(statsPorNombre, dn).total > 0) {
                 mazosSugeridos.add(dn)
             }
         }
